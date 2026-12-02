@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.png
+*.pdf
+*.dxf
+*.svg
+*.fbx
+*.json.bak
+backup*.json
+testfiles/
+__pycache__/

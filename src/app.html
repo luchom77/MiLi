@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MiLi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f3efe8; --panel: #fffdf9; --line: #e2dacd; --text: #2b241d; --muted: #7b6e60;
+    --accent: #a5682f; --accent-2: #8a5524; --cut: #d0392b; --crease: #2a6fd1; --sel: #f6e7d4;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 13px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--text); background: var(--bg); overflow: hidden; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .app { display: grid; grid-template-columns: 260px 290px 1fr; height: 100vh; }
+
+  /* sidebar */
+  .side { background: #2b241d; color: #f1e9dd; display: flex; flex-direction: column; min-height: 0; }
+  .brand { padding: 18px 18px 12px; display: flex; align-items: center; gap: 10px; }
+  .brand svg { flex: none; }
+  .brand h1 { font-size: 16px; margin: 0; letter-spacing: .2px; }
+  .brand small { display: block; color: #b9a891; font-size: 11px; }
+  .side .tools { padding: 0 14px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .search { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #4a3f34; background: #3a3128; color: #f1e9dd; outline: none; }
+  .search::placeholder { color: #9d8d7a; }
+  .btn { border: 1px solid var(--line); background: var(--panel); padding: 7px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: #cbbda8; background: #fff; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-2); }
+  .btn.ghost { background: transparent; border-color: #4a3f34; color: #f1e9dd; }
+  .btn.ghost:hover { background: #3a3128; }
+  .btn.danger:hover { border-color: var(--cut); color: var(--cut); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .list { flex: 1; overflow: auto; padding: 4px 10px 10px; }
+  .card { display: flex; gap: 10px; padding: 8px; border-radius: 9px; cursor: pointer; align-items: center; border: 1px solid transparent; }
+  .card:hover { background: #3a3128; }
+  .card.active { background: #4a3c2e; border-color: #6c5640; }
+  .card img, .card .ph { width: 64px; height: 48px; border-radius: 6px; object-fit: cover; background: #f3efe8; flex: none; }
+  .card .t { min-width: 0; }
+  .card .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .m { color: #b9a891; font-size: 11.5px; }
+  .empty { color: #9d8d7a; padding: 16px 8px; text-align: center; }
+  .side .foot { padding: 10px 14px 14px; display: flex; gap: 6px; border-top: 1px solid #3d342b; }
+  .side .foot .btn { flex: 1; padding: 6px 8px; font-size: 12px; }
+
+  /* editor */
+  .editor { background: var(--panel); border-right: 1px solid var(--line); overflow: auto; padding: 16px; }
+  .editor h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
+  .editor h2:first-child { margin-top: 0; }
+  .field { display: grid; grid-template-columns: 1fr 96px; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .field label { color: #4d4237; }
+  .field .hint { color: var(--muted); font-size: 11px; display: block; }
+  .field input[type=number], .field select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+  .unit { position: relative; }
+  .unit::after { content: 'mm'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 11px; pointer-events: none; }
+  .unit input { padding-right: 30px !important; }
+  input.name { width: 100%; font-size: 15px; font-weight: 600; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  select.style { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; margin-top: 8px; }
+  textarea { width: 100%; min-height: 70px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; position: relative; overflow: hidden; }
+  .sw span { position: absolute; inset: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  .sw.on { box-shadow: 0 0 0 2px var(--accent); }
+  .colors { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .colors label { display: flex; align-items: center; gap: 6px; color: #4d4237; }
+  .colors input { width: 34px; height: 26px; border: 1px solid var(--line); border-radius: 6px; padding: 0; background: none; }
+  .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12.5px; }
+  .stats dt { color: var(--muted); } .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .warn { background: #fff4e0; border: 1px solid #f0d3a0; color: #7a5212; border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 12px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row .btn { flex: 1; }
+
+  /* views */
+  .main { display: grid; grid-template-rows: auto minmax(120px, 1fr) 7px var(--dieH, 38%); min-width: 0; min-height: 0; }
+  .split { cursor: row-resize; background: var(--line); position: relative; z-index: 3; touch-action: none; }
+  .split::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 3px; border-radius: 2px; background: #c3b49f; transform: translate(-50%, -50%); }
+  .split:hover, .split.drag { background: #d8c4a6; } .split:hover::after, .split.drag::after { background: var(--accent); }
+  body.resizing, body.resizing * { cursor: row-resize !important; user-select: none; }
+  .topbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .topbar .title { font-weight: 600; font-size: 14px; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dirty { color: var(--accent); font-weight: 600; font-size: 12px; margin-left: 6px; }
+  .view3d { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 35%, #ffffff 0%, #efe9df 70%, #e6ded1 100%); }
+  .view3d canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  .view3d canvas:active { cursor: grabbing; }
+  .fold { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: rgba(255,253,249,.92); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px 6px 6px; box-shadow: 0 4px 16px rgba(60,40,20,.08); }
+  .fold button { border: none; background: var(--accent); color: #fff; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+  .fold input[type=range] { width: 220px; accent-color: var(--accent); }
+  .fold .lbl { font-size: 12px; color: var(--muted); width: 72px; }
+  .viewtools { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; }
+  .viewtools .btn { padding: 5px 10px; font-size: 12px; background: rgba(255,253,249,.9); }
+  .tag { position: absolute; top: 12px; left: 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 600; }
+  .view2d { position: relative; background: #fff; min-height: 0; overflow: hidden; }
+  .view2d svg.die { width: 100%; height: calc(100% - 34px); margin-top: 34px; display: block; }
+  .legend { position: absolute; top: 10px; right: 14px; display: flex; gap: 14px; font-size: 12px; color: var(--muted); align-items: center; }
+  .legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--cut); vertical-align: middle; margin-right: 5px; }
+  .inkdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px); background: #2b241d; color: #fff; padding: 9px 16px; border-radius: 8px; opacity: 0; transition: .25s; pointer-events: none; z-index: 60; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .nogl { position: absolute; inset: 0; display: none; place-items: center; color: var(--muted); padding: 30px; text-align: center; }
+  .two { display: flex; flex-direction: column; gap: 8px; }
+  .hint2 { color: var(--muted); font-size: 11.5px; margin: 4px 0 8px; }
+  .grps { display: flex; flex-direction: column; gap: 6px; }
+  .grp { display: grid; grid-template-columns: 14px 1fr; gap: 4px 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f0ebe3; }
+  .grp select { grid-column: 1 / -1; }
+  .grp select { padding: 5px 6px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+  .swc { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.15); }
+  .gl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gl small { display: block; color: var(--muted); font-size: 11px; }
+  .picview { position: absolute; inset: 0; display: none; place-items: center; padding: 40px; color: var(--muted); text-align: center; }
+  .picview img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 6px 24px rgba(60,40,20,.12); }
+  .view3d[data-mode=pic] .picview, .view3d[data-mode=none] .picview { display: grid; }
+  .view3d[data-mode=pic] canvas, .view3d[data-mode=none] canvas, .view3d[data-mode=pic] .fold, .view3d[data-mode=none] .fold,
+  .view3d[data-mode=pic] .viewtools, .view3d[data-mode=none] .viewtools { display: none; }
+  .modal { position: fixed; inset: 0; background: rgba(30,22,14,.45); display: none; place-items: center; z-index: 20; padding: 24px; }
+  .modal.open { display: grid; }
+  .dlg { background: var(--panel); border-radius: 14px; width: min(1200px, 100%); height: min(780px, 100%); display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .dlg-h, .dlg-f { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--line); gap: 12px; }
+  .dlg-f { border-bottom: none; border-top: 1px solid var(--line); }
+  .dlg-h b { font-size: 15px; margin-right: 10px; } .dlg-h span { color: var(--muted); }
+  .x { border: none; background: none; font-size: 24px; cursor: pointer; color: var(--muted); line-height: 1; }
+  .dlg-b { display: grid; grid-template-columns: 1fr 360px; min-height: 0; }
+  .dlg-prev { position: relative; background: #fff; border-right: 1px solid var(--line); min-height: 0; }
+  .dlg-prev svg { width: 100%; height: 100%; display: block; }
+  .impsize { position: absolute; left: 14px; bottom: 12px; background: rgba(255,253,249,.94); border: 1px solid var(--line); padding: 6px 10px; border-radius: 8px; font-size: 12.5px; }
+  .dlg-form { overflow: auto; padding: 16px; }
+  .dlg-form h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 18px 0 6px; font-weight: 600; }
+  .lab { display: block; color: #4d4237; margin: 12px 0 5px; }
+  .dims4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .dims4 label { color: #4d4237; font-size: 12px; }
+  .dims4 input, .field select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; margin-top: 3px; }
+  .unit.pct::after { content: '%'; }
+  .unit.nounit::after { content: ''; }
+  select:disabled { color: var(--muted); background: #f6f2ec !important; }
+  .inkstd { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; color: #4d4237; }
+  .inkstd select { margin-left: 6px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+  .inktab { width: 100%; border-collapse: collapse; }
+  .inktab th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); font-weight: 600; padding: 6px; border-bottom: 1px solid var(--line); }
+  .inktab td { padding: 6px; border-bottom: 1px solid #f0ebe3; vertical-align: middle; }
+  .inktab td small { display: block; color: var(--muted); font-size: 11px; }
+  .inktab input[type=text], .inktab select { width: 100%; padding: 5px 7px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+  .inktab tr.print td { opacity: .6; }
+  .fface { fill: transparent; cursor: pointer; } .fface:hover { fill: rgba(165,104,47,.10); }
+  .fface.root { fill: rgba(165,104,47,.18); }
+  .fhinge line { stroke: transparent; cursor: pointer; } .fhinge:hover line { stroke: rgba(42,111,209,.25); }
+  .fhinge.mod line { stroke: rgba(208,57,43,.22); }
+  .fhinge text { fill: #b02a1c; font-weight: 700; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+  .dimtog { display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text); }
+  .legend { pointer-events: auto; z-index: 2; }
+  .folders { padding: 4px 10px 8px; border-bottom: 1px solid #3d342b; max-height: 34vh; overflow: auto; flex: none; }
+  .fhead { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 6px; color: #9d8d7a; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+  .fadd { background: none; border: none; color: #e2b27e; cursor: pointer; font-size: 12px; text-transform: none; letter-spacing: 0; padding: 2px 4px; }
+  .fadd:hover { color: #fff; }
+  .frow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; cursor: pointer; border: 1px solid transparent; }
+  .frow:hover { background: #3a3128; }
+  .frow.active { background: #4a3c2e; border-color: #6c5640; }
+  .frow.drop { background: #6c5640; border-color: #e2b27e; }
+  .fic { width: 16px; text-align: center; opacity: .85; }
+  .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fcount { color: #9d8d7a; font-size: 11.5px; }
+  .fbtn { display: none; background: none; border: none; color: #b9a891; cursor: pointer; padding: 0 3px; font-size: 12px; }
+  .frow:hover .fbtn { display: inline; } .fbtn:hover { color: #fff; }
+  .frow:hover .fcount { display: none; }
+  .ftog { width: 10px; color: #9d8d7a; font-size: 10px; cursor: pointer; flex: none; text-align: center; }
+  .frow.cut { opacity: .5; }
+  .fcard { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin: 0 0 6px; border-radius: 9px; background: #3a3128; cursor: pointer; border: 1px solid transparent; }
+  .fcard:hover { border-color: #6c5640; } .fcard .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .fpath { display: flex; align-items: center; gap: 8px; padding: 2px 2px 8px; color: #b9a891; font-size: 12px; }
+  .fpath span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fup { background: #3a3128; border: 1px solid #4d4236; color: #e9dccb; border-radius: 6px; cursor: pointer; padding: 1px 7px; }
+  .ctx { position: fixed; display: none; z-index: 70; min-width: 210px; background: #fffdf9; border: 1px solid var(--line); border-radius: 9px; padding: 5px; box-shadow: 0 10px 28px rgba(40,25,10,.22); }
+  .ctx button { display: flex; justify-content: space-between; gap: 20px; width: 100%; text-align: left; background: none; border: none; padding: 7px 10px; border-radius: 6px; font: inherit; color: var(--text); cursor: pointer; }
+  .ctx button:hover:not(:disabled) { background: var(--sel); } .ctx button:disabled { color: #b9ad9e; cursor: default; }
+  .ctx button span { color: var(--muted); font-size: 11.5px; } .ctx .sep { height: 1px; background: var(--line); margin: 4px 6px; }
+  .view2d svg.die { cursor: grab; touch-action: none; }
+  .view2d svg.die.panning { cursor: grabbing; }
+  .zoombar { position: absolute; right: 14px; bottom: 12px; display: flex; align-items: center; gap: 2px; background: rgba(255,253,249,.94); border: 1px solid var(--line); border-radius: 999px; padding: 3px; box-shadow: 0 4px 14px rgba(60,40,20,.08); }
+  .zoombar button { border: none; background: none; min-width: 28px; height: 26px; border-radius: 999px; cursor: pointer; font-size: 15px; color: var(--text); }
+  .zoombar button:hover { background: var(--sel); }
+  .zoombar #zoomFit { font-size: 12px; padding: 0 10px; }
+  .zoombar span { font-size: 12px; color: var(--muted); min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+  .dimlbl { cursor: pointer; } .dimlbl:hover { fill: var(--accent); text-decoration: underline; }
+  .dimedit { position: absolute; display: none; width: 90px; padding: 5px 8px; border: 2px solid var(--accent); border-radius: 7px; font-size: 13px; text-align: center; z-index: 5; box-shadow: 0 4px 14px rgba(60,40,20,.18); }
+  .dimhint { position: absolute; display: none; background: #2b241d; color: #fff; font-size: 11.5px; padding: 3px 8px; border-radius: 6px; z-index: 5; white-space: nowrap; }
+  .linelens text { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+  .angedit { position: absolute; display: none; z-index: 6; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 28px rgba(60,40,20,.2); width: 330px; }
+  .angrow { display: flex; align-items: center; gap: 6px; }
+  .angrow input { width: 72px; padding: 5px 8px; border: 2px solid var(--accent); border-radius: 7px; text-align: center; }
+  .angrow b { margin-right: auto; }
+  .angrow.quick { flex-wrap: wrap; margin-top: 8px; gap: 4px; }
+  .angrow.quick button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 3px 7px; cursor: pointer; font-size: 12px; }
+  .angrow.quick button:hover { border-color: var(--accent); }
+  .anghint { color: var(--muted); font-size: 11px; margin-top: 7px; }
+  .ostep { fill: var(--accent); stroke: #fff; stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .ostep.edit { pointer-events: all; cursor: text; } .ostep.edit:hover { fill: var(--accent-2); stroke-width: 2.5px; }
+  .ostep.todo { fill: #fff; stroke: var(--accent); stroke-dasharray: 3 2; }
+  .osteptxt { fill: #fff; font-weight: 700; text-anchor: middle; pointer-events: none; font-family: "Segoe UI", system-ui, sans-serif; }
+  .orderbar { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; background: #2b241d; color: #fff; padding: 7px 8px 7px 14px; border-radius: 10px; z-index: 7; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,.2); white-space: nowrap; }
+  .orderbar .btn { padding: 4px 10px; } .orderbar .btn:not(.primary) { color: var(--text); }
+
+  /* ---------- Home: one app per category ---------- */
+  .home { position: fixed; inset: 0; z-index: 50; background: radial-gradient(1200px 600px at 20% -10%, #fff7ea 0%, var(--bg) 55%), var(--bg); overflow: auto; display: flex; flex-direction: column; }
+  .home.hidden { display: none; }
+  .home header { display: flex; align-items: center; gap: 14px; padding: 34px 56px 0; }
+  .home header h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
+  .home header small { color: var(--muted); font-size: 13px; }
+  .home .intro { padding: 26px 56px 6px; color: var(--muted); font-size: 14px; max-width: 760px; }
+  .home .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; padding: 18px 56px 50px; }
+  .cat { position: relative; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 0 0 18px; cursor: pointer; font: inherit; color: inherit; overflow: hidden; transition: transform .15s, box-shadow .15s, border-color .15s; display: flex; flex-direction: column; }
+  .cat:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(60,40,20,.12); border-color: #d4c3ad; }
+  .cat .art { height: 150px; display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #f6eee2, #ede2d2); }
+  .cat.live .art { background: linear-gradient(160deg, #f3dcc0, #e7c49d); }
+  .cat h3 { margin: 16px 18px 4px; font-size: 16px; }
+  .cat p { margin: 0 18px; color: var(--muted); font-size: 12.5px; }
+  .cat .tag { position: absolute; top: 12px; right: 12px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; background: rgba(255,255,255,.85); color: var(--muted); border: 1px solid var(--line); width: max-content; left: auto; text-transform: none; letter-spacing: 0; }
+  .cat.live .tag { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .cat:not(.live) .art svg { opacity: .55; filter: grayscale(.4); }
+  .cat .count { margin: 10px 18px 0; font-size: 12px; color: var(--accent-2); font-weight: 600; }
+  .homebtn { background: none; border: 1px solid rgba(255,255,255,.18); color: #f0e6d8; border-radius: 8px; padding: 5px 8px; cursor: pointer; font: inherit; font-size: 15px; line-height: 1; margin-left: auto; flex-shrink: 0; white-space: nowrap; }
+  .homebtn:hover { background: rgba(255,255,255,.1); }
+</style>
+</head>
+<body>
+<div class="ctx" id="ctxMenu"></div>
+<div class="home" id="home">
+  <header>
+    <svg width="40" height="40" viewBox="0 0 32 32"><path d="M16 3 28 9v14l-12 6-12-6V9z" fill="#c9915a"/><path d="M16 15 28 9v14l-12 6z" fill="#a5682f"/><path d="M16 15 4 9 16 3l12 6z" fill="#e2b27e"/></svg>
+    <div><h1>MiLi</h1><small>Offline design tools · choose a category</small></div>
+  </header>
+  <div class="intro">Each category is its own app with its own library.</div>
+  <div class="cats">
+    <button class="cat live" data-cat="cardboard">
+      <span class="tag">Open</span>
+      <div class="art"><svg width="150" height="110" viewBox="0 0 150 110"><path d="M40 40 75 25l35 15v45L75 100 40 85z" fill="#c9915a"/><path d="M75 55l35-15v45L75 100z" fill="#a5682f"/><path d="M75 55 40 40l35-15 35 15z" fill="#e2b27e"/><path d="M40 40 22 52l35 15 18-12M110 40l18 12-35 15-18-12" fill="#d9a56f" stroke="#a5682f" stroke-width=".8"/><path d="M75 25v30" stroke="#8a5524" stroke-width="1" opacity=".5"/></svg></div>
+      <h3>Cardboard boxes &amp; exhibitors</h3>
+      <p>Folding cartons, shipping boxes, trays and counter displays · die lines, 3D folding, FBX.</p>
+      <div class="count" id="catCount"></div>
+    </button>
+    <button class="cat" data-cat="wood">
+      <span class="tag">Coming soon</span>
+      <div class="art"><svg width="150" height="110" viewBox="0 0 150 110"><path d="M30 45h90v8H30z" fill="#c09662"/><path d="M30 45l12-8h90l-12 8z" fill="#dcb987"/><path d="M120 45l12-8v8l-12 8z" fill="#a37a48"/><path d="M36 53h7v45h-7zM107 53h7v45h-7z" fill="#a37a48"/><path d="M40 75h70v6H40z" fill="#b58a55"/></svg></div>
+      <h3>Wooden furniture &amp; exhibitors</h3>
+      <p>Shelving, stands and point-of-sale furniture in MDF, plywood and solid wood.</p>
+    </button>
+    <button class="cat" data-cat="displays">
+      <span class="tag">Coming soon</span>
+      <div class="art"><svg width="150" height="110" viewBox="0 0 150 110"><rect x="35" y="14" width="80" height="74" rx="3" fill="#fff" stroke="#b9a68e" stroke-width="2"/><rect x="43" y="22" width="64" height="40" rx="2" fill="#e2b27e"/><path d="M43 70h50M43 77h36" stroke="#c9b49a" stroke-width="3"/><path d="M60 88l-10 16M90 88l10 16M75 88v16" stroke="#8b7b68" stroke-width="3"/></svg></div>
+      <h3>Displays &amp; photocalls</h3>
+      <p>Roll-ups, backdrops, photocall walls and banner stands.</p>
+    </button>
+    <button class="cat" data-cat="pedestals">
+      <span class="tag">Coming soon</span>
+      <div class="art"><svg width="150" height="110" viewBox="0 0 150 110"><path d="M55 30l20-9 20 9v62l-20 9-20-9z" fill="#ece4d8"/><path d="M75 39l20-9v62l-20 9z" fill="#d6cab9"/><path d="M55 30l20 9 20-9-20-9z" fill="#fff"/><circle cx="75" cy="22" r="7" fill="#a5682f"/></svg></div>
+      <h3>Pedestals</h3>
+      <p>Plinths and display pedestals for products and exhibitions.</p>
+    </button>
+    <button class="cat" data-cat="print3d">
+      <span class="tag">Coming soon</span>
+      <div class="art"><svg width="150" height="110" viewBox="0 0 150 110"><rect x="35" y="12" width="80" height="90" rx="4" fill="none" stroke="#8b7b68" stroke-width="3"/><path d="M35 30h80" stroke="#8b7b68" stroke-width="3"/><path d="M68 30h14v8l-7 6-7-6z" fill="#a5682f"/><path d="M55 92h40l-4-10H59zM59 82h32l-3-8H62zM62 74h26l-3-7H65z" fill="#e2b27e" stroke="#c9915a"/><path d="M45 96h60" stroke="#8b7b68" stroke-width="3"/></svg></div>
+      <h3>3D prints</h3>
+      <p>Models, parts and prototypes for 3D printing.</p>
+    </button>
+  </div>
+</div>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32"><path d="M16 3 28 9v14l-12 6-12-6V9z" fill="#c9915a"/><path d="M16 15 28 9v14l-12 6z" fill="#a5682f"/><path d="M16 15 4 9 16 3l12 6z" fill="#e2b27e"/><path d="M10 6l12 6v4" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" fill="none"/></svg>
+      <div><h1>Box Library</h1><small>Cardboard boxes &amp; exhibitors</small></div>
+      <button class="homebtn" id="btnHome" title="Back to the Home page" aria-label="Home">⌂</button>
+    </div>
+    <div class="tools">
+      <div class="two"><button class="btn primary" id="btnNew">+ New box</button><button class="btn ghost" id="btnImportDie" title="Add an existing die line from a PDF or DXF file">⤒ Import die line</button></div>
+      <input type="file" id="fileDie" accept=".pdf,.dxf,application/pdf" hidden>
+      <input class="search" id="search" placeholder="Search boxes…">
+    </div>
+    <div class="folders">
+      <div class="fhead"><span>Folders</span><button class="fadd" id="btnNewFolder" title="Create a folder">+ New folder</button></div>
+      <div id="folderList"></div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="foot">
+      <button class="btn ghost" id="btnExportLib" title="Save a backup of the whole library as a .json file">Back up</button>
+      <button class="btn ghost" id="btnImportLib" title="Load boxes from a backup .json file">Restore</button>
+      <button class="btn ghost" id="btnInks" title="Spot ink library used for die lines">Inks</button>
+      <input type="file" id="fileImport" accept=".json,application/json" hidden>
+    </div>
+  </aside>
+
+  <section class="editor" id="editor">
+    <h2>Box</h2>
+    <input class="name" id="name" placeholder="Box name">
+    <select class="style" id="style"></select>
+    <div class="field" style="margin-top:8px;grid-template-columns:64px 1fr"><label for="boxFolder">Folder</label><select id="boxFolder"></select></div>
+    <h2 id="dimsHead">Dimensions <span style="text-transform:none;letter-spacing:0;font-weight:400">(inside)</span></h2>
+    <div id="params"></div>
+    <div id="warnings"></div>
+    <h2 class="foldsec">Fold order</h2>
+    <div class="row foldsec"><button class="btn" id="btnOrder" title="Click the folds on the die line one after another">Set fold order…</button><button class="btn" id="btnOrderReset">Automatic</button></div>
+    <div class="hint2 foldsec">Or tick “Fold order” above the die line and click any step number to type a new one – only that fold changes.</div>
+    <h2 id="colHead">Board colour</h2>
+    <div class="swatches" id="swatches"></div>
+    <div class="colors">
+      <label><input type="color" id="colOut"> Outside</label>
+      <label><input type="color" id="colIn"> Inside</label>
+    </div>
+    <h2>Notes</h2>
+    <textarea id="notes" placeholder="Customer, material grade, print notes…"></textarea>
+    <h2>Die line</h2>
+    <dl class="stats" id="stats"></dl>
+    <h2>Actions</h2>
+    <div class="row" style="margin-bottom:6px">
+      <button class="btn primary" id="btnSave">Save to library</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="btnDup">Duplicate</button>
+      <button class="btn danger" id="btnDel">Delete</button>
+    </div>
+  </section>
+
+  <section class="main">
+    <div class="topbar">
+      <div class="title" id="title">Untitled</div>
+      <button class="btn primary" id="btnPdf">Export die line (PDF)</button>
+      <button class="btn" id="btnDxf">DXF</button>
+      <button class="btn" id="btnSvg">SVG</button>
+      <button class="btn" id="btnPng">3D image (PNG)</button>
+      <button class="btn" id="btnFbx" title="3D model with the folding animation, for Blender, Maya, 3ds Max, Cinema 4D, Unity…">3D + animation (FBX)</button>
+    </div>
+    <div class="view3d" id="view3d">
+      <div class="tag">3D preview</div>
+      <canvas id="c3d"></canvas>
+      <div class="picview" id="picView"></div>
+      <div class="nogl" id="nogl">3D preview needs WebGL. Try opening this file in Microsoft Edge or Google Chrome.</div>
+      <div class="viewtools">
+        <button class="btn" id="btnFlat">Flat</button>
+        <button class="btn" id="btnOpen" title="Folded, with the top flaps or lid open">Open</button>
+        <button class="btn" id="btnBuilt">Closed</button>
+        <button class="btn" id="btnReset">Reset view</button>
+      </div>
+      <div class="fold">
+        <button id="btnPlay" title="Play folding animation"><svg width="12" height="12" viewBox="0 0 12 12"><path id="playIcon" d="M2 1l9 5-9 5z" fill="#fff"/></svg></button>
+        <input type="range" id="foldRange" min="0" max="1000" value="1000">
+        <span class="lbl" id="foldLbl">Assembled</span>
+      </div>
+    </div>
+    <div class="split" id="split" title="Drag to resize the 3D preview · double-click to reset"></div>
+    <div class="view2d">
+      <div class="tag">Die line</div>
+      <div class="legend" id="legend"></div>
+      <svg class="die" id="die"></svg>
+      <input type="number" class="dimedit" id="dimEdit" step="0.1">
+      <input type="number" class="dimedit" id="stepEdit" step="1" min="1" style="width:56px" title="Step of this fold – Enter to apply">
+      <div class="angedit" id="angEdit">
+        <div class="angrow"><b>Fold angle</b><input type="number" id="angVal" step="1" min="-180" max="180"><span>°</span><button class="btn primary" data-ang="ok">Set</button></div>
+        <div class="angrow quick"><button data-ang="90">90°</button><button data-ang="180">180°</button><button data-ang="-90">−90°</button><button data-ang="45">45°</button><button data-ang="0">Flat</button><button data-ang="default" title="Back to this fold's normal angle">Default</button><button data-ang="all" title="Reset every fold of this box">Reset all</button></div>
+        <div class="anghint">90° = right angle · 180° = folded back flat · negative = folds the other way</div>
+        <div class="angrow" style="margin-top:9px;border-top:1px solid var(--line);padding-top:9px"><b>Fold step</b><input type="number" id="stepVal" step="1" min="1"><button class="btn" data-ang="step">Set</button></div>
+        <div class="anghint">Folds with the same step number fold at the same time.</div>
+      </div><div class="dimhint" id="dimHint"></div>
+      <div class="orderbar" id="orderBar"><span>Click the folds in the order they should fold · <b>Shift-click</b> to fold together with the previous one · next step: <b id="orderNext">1</b></span><button class="btn" id="orderCancel">Cancel</button><button class="btn primary" id="orderDone">Done</button></div>
+      <div class="zoombar"><button id="zoomOut" title="Zoom out">−</button><span id="zoomLbl">100%</span><button id="zoomIn" title="Zoom in">+</button><button id="zoomFit" title="Show the whole die line (or double-click)">Fit</button></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="inkModal">
+  <div class="dlg" style="width:min(900px,100%)">
+    <div class="dlg-h"><div><b>Ink library</b><span>Spot ink names identify each tool when the die line is cut</span></div><button class="x" id="inkClose" title="Close">×</button></div>
+    <div class="dlg-form" style="padding:16px 18px">
+      <div class="inkstd">
+        <label>Built-in designs cut with <select id="inkCut"></select></label>
+        <label>and crease with <select id="inkCrease"></select></label>
+      </div>
+      <table class="inktab"><thead><tr><th></th><th>Ink name</th><th>Meaning</th><th>Use</th><th>In 3D</th><th>Preview</th></tr></thead><tbody id="inkRows"></tbody></table>
+    </div>
+    <div class="dlg-f"><div class="row" style="flex:none"><button class="btn" id="inkLoad">Load swatch file (.ase)…</button><button class="btn" id="inkReset">Reset to default</button></div><button class="btn primary" id="inkDone">Done</button></div>
+    <input type="file" id="fileAse" hidden>
+  </div>
+</div>
+<div class="modal" id="modal">
+  <div class="dlg">
+    <div class="dlg-h"><div><b>Import die line</b><span id="impFile"></span></div><button class="x" id="impCancel" title="Cancel">×</button></div>
+    <div class="dlg-b">
+      <div class="dlg-prev"><svg id="impSvg"></svg><div class="impsize" id="impSize"></div></div>
+      <div class="dlg-form">
+        <label class="lab">Name</label><input class="name" id="impName">
+        <h2>Line types in this file</h2>
+        <div class="hint2">Spot inks from your ink library are recognised by name. Use “Ignore” for print inks, dimensions, text or frames.</div>
+        <div class="grps" id="impGroups"></div>
+        <h2>Scale</h2>
+        <div class="field" id="impUnitsRow"><label>Drawing units<span class="hint" id="impUnitHint"></span></label><select id="impUnits"><option value="1">mm</option><option value="10">cm</option><option value="1000">m</option><option value="25.4">inch</option><option value="304.8">feet</option></select></div>
+        <div class="field" id="impPageRow"><label>PDF page</label><select id="impPage"></select></div>
+        <div class="field"><label>Scale<span class="hint">100% = file is 1:1</span></label><div class="unit pct"><input type="number" id="impScale" min="1" step="1"></div></div>
+        <h2>Box details <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></h2>
+        <div class="dims4">
+          <label>Board thickness<div class="unit"><input type="number" id="impT" min="0" step="0.1"></div></label>
+        </div>
+        <label class="lab">3D preview</label><select class="style" id="imp3d" style="margin-top:0"></select>
+        <div class="row" style="margin-top:8px"><button class="btn" id="impPic">Add picture</button></div>
+        <label class="lab">Notes</label><textarea id="impNotes" placeholder="Customer, supplier, die number…"></textarea>
+      </div>
+    </div>
+    <div class="dlg-f"><span class="hint2" style="margin:0">The original file is kept with the box.</span><button class="btn primary" id="impSave">Add to library</button></div>
+  </div>
+</div>
+
+<script>/*THREE*/</script>
+<script>/*GEOMETRY*/</script>
+<script>/*PDFJS*/</script>
+<script type="text/plain" id="pdfworker">/*PDFWORKER*/</script>
+<script>/*IMPORTERS*/</script>
+<script>/*INKS*/</script>
+<script>/*FOLD*/</script>
+<script>/*FBX*/</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('en-US');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+const COLOR_PRESETS = [
+  { name: 'Brown kraft', out: '#b8895a', in: '#cfa678' },
+  { name: 'White top, kraft inside', out: '#f2efe8', in: '#c99d6c' },
+  { name: 'White carton', out: '#f7f6f2', in: '#e9e5dc' },
+  { name: 'Black', out: '#2e2b29', in: '#bf9264' },
+  { name: 'Forest green', out: '#3f6b4f', in: '#cfa678' },
+  { name: 'Navy', out: '#2c3e5c', in: '#e9e5dc' },
+];
+
+// ================= storage (IndexedDB, with localStorage fallback) =================
+const STORE_KEY = 'boxlib.v1';
+let library = [];
+const DB = {
+  db: null,
+  open() {
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open('box-library', 1);
+        r.onupgradeneeded = () => { r.result.createObjectStore('boxes', { keyPath: 'id' }); r.result.createObjectStore('files'); };
+        r.onsuccess = () => { this.db = r.result; res(true); };
+        r.onerror = () => res(false);
+      } catch (e) { res(false); }
+    });
+  },
+  req(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const tx = this.db.transaction(store, mode), st = tx.objectStore(store);
+      const r = fn(st);
+      tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  },
+  all() { return this.req('boxes', 'readonly', s => s.getAll()); },
+  put(b) { return this.req('boxes', 'readwrite', s => s.put(b)); },
+  del(id) { return this.req('boxes', 'readwrite', s => s.delete(id)); },
+  getFile(id) { return this.db ? this.req('files', 'readonly', s => s.get(id)) : Promise.resolve(null); },
+  putFile(id, f) { return this.db ? this.req('files', 'readwrite', s => s.put(f, id)) : Promise.resolve(); },
+  delFile(id) { return this.db ? this.req('files', 'readwrite', s => s.delete(id)) : Promise.resolve(); },
+};
+async function loadLibrary() {
+  const ok = await DB.open();
+  if (ok) {
+    try { library = await DB.all(); } catch (e) { library = []; }
+    if (!library.length) {
+      let old = null; try { old = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { }
+      library = Array.isArray(old) && old.length ? old : seedLibrary();
+      for (const b of library) await DB.put(b);
+    }
+  } else {
+    try { library = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { library = null; }
+    if (!Array.isArray(library)) library = seedLibrary();
+  }
+}
+// save one box (or everything when no box given)
+async function persist(box) {
+  try {
+    if (DB.db) { if (box) await DB.put(box); else for (const b of library) await DB.put(b); }
+    else localStorage.setItem(STORE_KEY, JSON.stringify(library));
+    return true;
+  } catch (e) { toast('Could not save – storage is full. Use “Back up” to keep a copy of your library.'); return false; }
+}
+async function removeBox(id) { if (DB.db) { await DB.del(id); await DB.delFile(id); } else localStorage.setItem(STORE_KEY, JSON.stringify(library)); }
+function seedLibrary() {
+  const now = Date.now();
+  const mk = (name, style, over, colors, notes) => ({
+    id: uid(), name, style, params: Object.assign(defaultParams(style), over),
+    colors: colors || { out: COLOR_PRESETS[0].out, in: COLOR_PRESETS[0].in }, notes: notes || '', created: now, updated: now, thumb: null,
+  });
+  return [
+    mk('Shipping carton – medium', 'rsc', {}, null, 'Single wall, B flute'),
+    mk('Cosmetic tuck box', 'tuck', {}, { out: COLOR_PRESETS[2].out, in: COLOR_PRESETS[2].in }, '350 gsm folding box board'),
+    mk('E-commerce mailer', 'mailer', {}, { out: COLOR_PRESETS[1].out, in: COLOR_PRESETS[1].in }, 'E flute'),
+    mk('Gift tray with lid', 'tray', {}, { out: COLOR_PRESETS[3].out, in: COLOR_PRESETS[3].in }, ''),
+    mk('Wooden keepsake box', 'wlid', {}, { out: WOODS.birch.face, in: WOODS.birch.face, edge: WOODS.birch.edge }, 'Birch plywood 4 mm, laser cut'),
+  ];
+}
+const isImp = b => b.style === 'import';
+const styleShort = b => isImp(b) ? 'Imported ' + (b.imp.source || '').toUpperCase() : STYLES[b.style].short;
+const styleName = b => isImp(b) ? 'Imported die line' : STYLES[b.style].name;
+const dimsText = p => (p.L && p.W && p.H) ? `${fmt(p.L, 0)}×${fmt(p.W, 0)}×${fmt(p.H, 0)} mm` : '';
+
+// ================= state =================
+let cur = null;          // working copy of the box being edited
+let dirty = false;
+let model = null, die = null;
+
+function newBox(style = 'rsc') {
+  return { id: null, folder: curFolderId(), name: 'Untitled box', style, params: defaultParams(style), colors: { out: COLOR_PRESETS[0].out, in: COLOR_PRESETS[0].in }, notes: '', created: null, updated: null, thumb: null };
+}
+function openBox(entry) {
+  cur = normalizeBox(JSON.parse(JSON.stringify(entry)));
+  dieView.zoom = 1; dieView.cx = dieView.cy = null;
+  if (!isImp(cur)) cur.params = Object.assign(defaultParams(cur.style), cur.params);
+  dirty = false;
+  renderEditor();
+  rebuild(true);
+  renderList();
+}
+function setDirty(v = true) { dirty = v; $('title').innerHTML = esc(cur.name || 'Untitled') + (dirty ? '<span class="dirty">● unsaved</span>' : ''); }
+function confirmDiscard() { return !dirty || confirm('You have unsaved changes to “' + cur.name + '”. Discard them?'); }
+
+// ================= sidebar =================
+// ---- folders (nested) ----
+const FOLDER_KEY = 'boxlib.folders.v1';
+let folders = [], curFolder = 'all';     // 'all' | 'none' | folder id
+try { folders = JSON.parse(localStorage.getItem(FOLDER_KEY) || '[]'); curFolder = localStorage.getItem('boxlib.curFolder') || 'all'; } catch (e) { folders = []; }
+if (curFolder !== 'all' && curFolder !== 'none' && !folders.some(f => f.id === curFolder)) curFolder = 'all';
+for (const f of folders) if (f.parent && !folders.some(x => x.id === f.parent)) f.parent = null;
+const saveFolders = () => { try { localStorage.setItem(FOLDER_KEY, JSON.stringify(folders)); localStorage.setItem('boxlib.curFolder', curFolder); } catch (e) { } };
+const curFolderId = () => folders.some(f => f.id === curFolder) ? curFolder : null;
+const folderOf = b => folders.some(f => f.id === b.folder) ? b.folder : null;
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
+const childFolders = pid => folders.filter(f => (f.parent || null) === (pid || null)).sort(byName);
+const subtreeIds = id => { const out = [id]; for (let i = 0; i < out.length; i++) for (const c of folders) if (c.parent === out[i]) out.push(c.id); return out; };
+const folderPath = id => { const parts = []; let f = folders.find(x => x.id === id), guard = 0; while (f && guard++ < 50) { parts.unshift(f.name); f = folders.find(x => x.id === f.parent); } return parts.join(' / '); };
+const uniqueName = (name, pid, self) => { const sib = childFolders(pid).filter(f => f.id !== self).map(f => f.name); if (!sib.includes(name)) return name; let n = name + ' (copy)', k = 2; while (sib.includes(n)) n = `${name} (copy ${k++})`; return n; };
+function renderFolders() {
+  const count = id => {
+    if (id === 'all') return library.length;
+    if (id === 'none') return library.filter(b => !folderOf(b)).length;
+    const ids = new Set(subtreeIds(id)); return library.filter(b => ids.has(folderOf(b))).length;
+  };
+  const isCut = id => clip && clip.cut && clip.kind === 'folder' && clip.id === id;
+  const row = (id, name, icon, depth, f) => {
+    const kids = f ? childFolders(f.id).length : 0;
+    return `<div class="frow ${curFolder === id ? 'active' : ''}${isCut(id) ? ' cut' : ''}" data-folder="${id}" ${f ? 'draggable="true"' : ''} style="padding-left:${8 + depth * 16}px">
+    ${f ? `<span class="ftog" data-fact="toggle">${kids ? (f.closed ? '▸' : '▾') : ''}</span>` : ''}<span class="fic">${icon}</span><span class="fname">${esc(name)}</span><span class="fcount">${count(id)}</span>
+    ${f ? `<button class="fbtn" data-fact="menu" title="More (or right-click)">⋯</button>` : ''}</div>`;
+  };
+  const tree = (pid, depth) => childFolders(pid).map(f => row(f.id, f.name, f.closed && childFolders(f.id).length ? '📁' : '📂', depth, f) + (f.closed ? '' : tree(f.id, depth + 1))).join('');
+  $('folderList').innerHTML = row('all', 'All boxes', '▦', 0, null) + tree(null, 0) + (folders.length ? row('none', 'Not in a folder', '○', 0, null) : '');
+  const opts = (pid, depth) => childFolders(pid).map(f => `<option value="${f.id}">${'   '.repeat(depth)}${esc(f.name)}</option>` + opts(f.id, depth + 1)).join('');
+  $('boxFolder').innerHTML = `<option value="">— None —</option>` + opts(null, 0);
+  if (cur) $('boxFolder').value = folderOf(cur) || '';
+}
+function newFolder(parent) {
+  const name = (prompt(parent ? `Name of the new folder inside “${folders.find(f => f.id === parent).name}”:` : 'Name of the new folder:', '') || '').trim(); if (!name) return;
+  const f = { id: 'fd' + uid(), name: uniqueName(name, parent), parent: parent || null };
+  folders.push(f);
+  if (parent) folders.find(x => x.id === parent).closed = false;
+  curFolder = f.id; saveFolders(); renderList(); toast('Folder “' + f.name + '” created');
+}
+$('btnNewFolder').addEventListener('click', () => newFolder(curFolderId()));
+function renameFolder(id) {
+  const f = folders.find(x => x.id === id); if (!f) return;
+  const name = (prompt('Rename folder:', f.name) || '').trim(); if (name && name !== f.name) { f.name = uniqueName(name, f.parent, f.id); saveFolders(); renderList(); }
+}
+async function deleteFolder(id) {
+  const f = folders.find(x => x.id === id); if (!f) return;
+  const inside = library.filter(b => b.folder === id), subs = childFolders(id);
+  const where = f.parent ? `“${folders.find(x => x.id === f.parent).name}”` : (subs.length ? 'the top level' : '“Not in a folder”');
+  const what = [inside.length ? `${inside.length} box${inside.length > 1 ? 'es' : ''}` : '', subs.length ? `${subs.length} folder${subs.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ');
+  if (!confirm(`Delete the folder “${f.name}”?` + (what ? `\n\nNothing inside is deleted – the ${what} inside move to ${where}.` : ''))) return;
+  for (const c of subs) c.parent = f.parent || null;
+  folders = folders.filter(x => x.id !== id);
+  for (const b of inside) { b.folder = f.parent || null; await persist(b); }
+  if (cur && cur.folder === id) cur.folder = f.parent || null;
+  if (curFolder === id) curFolder = f.parent || 'all';
+  if (clip && clip.kind === 'folder' && clip.id === id) clip = null;
+  saveFolders(); renderList(); toast('Folder deleted');
+}
+async function moveFolder(id, parent) {
+  const f = folders.find(x => x.id === id); if (!f) return false;
+  if (parent && subtreeIds(id).includes(parent)) { toast('A folder can’t go inside itself.'); return false; }
+  if ((f.parent || null) === (parent || null)) return false;
+  f.parent = parent || null; f.name = uniqueName(f.name, parent, f.id);
+  if (parent) folders.find(x => x.id === parent).closed = false;
+  saveFolders(); renderList(); toast(parent ? `Moved into “${folders.find(x => x.id === parent).name}”` : 'Moved to the top level');
+  return true;
+}
+
+// ---- copy / cut / paste (folders and boxes) ----
+let clip = null;    // { kind: 'folder' | 'box', id, cut }
+async function copyBoxInto(b, folderId, name) {
+  const c = JSON.parse(JSON.stringify(b)); c.id = uid(); c.folder = folderId || null; c.name = name || b.name; c.created = c.updated = Date.now();
+  library.push(c); await persist(c);
+  if (isImp(b) && DB.db) { try { const file = await DB.getFile(b.id); if (file) await DB.putFile(c.id, file); } catch (e) { } }
+  return c;
+}
+async function copyFolderInto(id, parent) {
+  // take a snapshot of the folder tree first, so pasting a folder into its own subfolder can't loop
+  const src = subtreeIds(id).map(fid => folders.find(x => x.id === fid)), boxes = library.filter(b => src.some(f => f.id === b.folder));
+  const map = {};
+  for (const f of src) {
+    const p = f.id === id ? (parent || null) : map[f.parent];
+    map[f.id] = 'fd' + uid();
+    folders.push({ id: map[f.id], name: f.id === id ? uniqueName(f.name, parent) : f.name, parent: p, closed: f.closed });
+  }
+  for (const b of boxes) await copyBoxInto(b, map[b.folder]);
+  return folders.find(f => f.id === map[id]);
+}
+async function pasteInto(target) {     // target: folder id or null (top level / no folder)
+  if (!clip) return;
+  if (clip.kind === 'folder') {
+    const f = folders.find(x => x.id === clip.id); if (!f) { clip = null; return; }
+    if (target && subtreeIds(clip.id).includes(target) && clip.cut) { toast('A folder can’t go inside itself.'); return; }
+    if (clip.cut) { await moveFolder(clip.id, target); clip = null; renderList(); return; }
+    const n = await copyFolderInto(clip.id, target);
+    if (target) folders.find(x => x.id === target).closed = false;
+    saveFolders(); renderList(); toast(`Pasted “${n.name}”` + (target ? ` into “${folders.find(x => x.id === target).name}”` : ''));
+  } else {
+    const b = library.find(x => x.id === clip.id); if (!b) { clip = null; return; }
+    if (clip.cut) { clip = null; await moveToFolder(b.id, target); return; }
+    const sameName = library.some(x => (folderOf(x) || null) === (target || null) && x.name === b.name);
+    const c = await copyBoxInto(b, target, sameName ? b.name + ' (copy)' : b.name);
+    renderList(); toast(`Pasted “${c.name}”` + (target ? ` into “${folders.find(x => x.id === target).name}”` : ''));
+  }
+}
+
+// right-click menu
+function showMenu(x, y, items) {
+  const m = $('ctxMenu');
+  m.innerHTML = items.map((it, i) => it === '-' ? '<div class="sep"></div>' : `<button data-i="${i}" ${it.off ? 'disabled' : ''}>${esc(it.label)}${it.key ? `<span>${it.key}</span>` : ''}</button>`).join('');
+  m.style.display = 'block';
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(x, innerWidth - r.width - 6) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 6) + 'px';
+  m.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; hideMenu(); items[+b.dataset.i].run(); };
+}
+function hideMenu() { $('ctxMenu').style.display = 'none'; }
+document.addEventListener('mousedown', e => { if (!e.target.closest('#ctxMenu')) hideMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideMenu(); });
+window.addEventListener('blur', hideMenu);
+const clipLabel = () => !clip ? '' : clip.kind === 'folder' ? ` “${(folders.find(f => f.id === clip.id) || {}).name || ''}”` : ` “${(library.find(b => b.id === clip.id) || {}).name || ''}”`;
+function folderMenu(id, x, y) {
+  const f = folders.find(q => q.id === id), target = f ? id : null;
+  const paste = { label: 'Paste' + clipLabel(), key: 'Ctrl+V', off: !clip || (clip.kind === 'folder' && clip.cut && f && subtreeIds(clip.id).includes(id)), run: () => pasteInto(target) };
+  if (!f) return showMenu(x, y, [{ label: 'New folder', run: () => newFolder(null) }, '-', paste]);
+  showMenu(x, y, [
+    { label: 'Open', run: () => { curFolder = id; saveFolders(); renderList(); } },
+    { label: 'New folder inside', run: () => newFolder(id) },
+    '-',
+    { label: 'Copy', key: 'Ctrl+C', run: () => { clip = { kind: 'folder', id }; renderList(); toast(`Copied folder “${f.name}”`); } },
+    { label: 'Cut', key: 'Ctrl+X', run: () => { clip = { kind: 'folder', id, cut: true }; renderList(); toast(`Cut folder “${f.name}” – paste it where you want it`); } },
+    paste,
+    '-',
+    { label: 'Rename…', run: () => renameFolder(id) },
+    { label: f.parent ? 'Move to top level' : 'Move to top level', off: !f.parent, run: () => moveFolder(id, null) },
+    { label: 'Delete…', run: () => deleteFolder(id) },
+  ]);
+}
+function boxMenu(id, x, y) {
+  const b = library.find(q => q.id === id); if (!b) return;
+  showMenu(x, y, [
+    { label: 'Copy', key: 'Ctrl+C', run: () => { clip = { kind: 'box', id }; toast(`Copied “${b.name}”`); } },
+    { label: 'Cut', key: 'Ctrl+X', run: () => { clip = { kind: 'box', id, cut: true }; toast(`Cut “${b.name}” – paste it into a folder`); } },
+    { label: 'Paste' + clipLabel() + ' here', off: !clip, run: () => pasteInto(folderOf(b)) },
+  ]);
+}
+$('folderList').addEventListener('contextmenu', e => {
+  const r = e.target.closest('.frow'); e.preventDefault();
+  const id = r ? r.dataset.folder : 'all';
+  folderMenu(id === 'all' || id === 'none' ? null : id, e.clientX, e.clientY);
+});
+$('list').addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const c = e.target.closest('.card');
+  if (c) return boxMenu(c.dataset.id, e.clientX, e.clientY);
+  if (clip) showMenu(e.clientX, e.clientY, [{ label: 'Paste' + clipLabel() + ' here', run: () => pasteInto(curFolderId()) }]);
+});
+// keyboard: Ctrl+C / X / V on the selected folder when the sidebar has focus or nothing else does
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  if (window.getSelection && String(window.getSelection())) return;
+  if (!$('home').classList.contains('hidden')) return;
+  const k = e.key.toLowerCase(), f = folders.find(x => x.id === curFolder);
+  if ((k === 'c' || k === 'x') && f) { clip = { kind: 'folder', id: f.id, cut: k === 'x' }; renderList(); toast(`${k === 'x' ? 'Cut' : 'Copied'} folder “${f.name}”`); e.preventDefault(); }
+  else if (k === 'v' && clip) { pasteInto(curFolderId()); e.preventDefault(); }
+});
+
+$('folderList').addEventListener('click', async e => {
+  const r = e.target.closest('.frow'); if (!r) return;
+  const id = r.dataset.folder, act = e.target.closest('[data-fact]');
+  const f = folders.find(x => x.id === id);
+  if (act && f && act.dataset.fact === 'toggle') { if (childFolders(id).length) { f.closed = !f.closed; saveFolders(); renderFolders(); } return; }
+  if (act && f && act.dataset.fact === 'menu') { const b = act.getBoundingClientRect(); folderMenu(id, b.left, b.bottom + 2); return; }
+  curFolder = id; saveFolders(); renderList();
+});
+$('folderList').addEventListener('dblclick', e => {
+  const r = e.target.closest('.frow'), f = r && folders.find(x => x.id === r.dataset.folder);
+  if (f && childFolders(f.id).length && !e.target.closest('[data-fact]')) { f.closed = !f.closed; saveFolders(); renderFolders(); }
+});
+// drag boxes (and folders) onto folders
+$('list').addEventListener('dragstart', e => {
+  const c = e.target.closest('.card'), fc = e.target.closest('.fcard');
+  if (c) { e.dataTransfer.setData('text/box-id', c.dataset.id); e.dataTransfer.effectAllowed = 'move'; }
+  else if (fc) { e.dataTransfer.setData('text/folder-id', fc.dataset.open); e.dataTransfer.effectAllowed = 'move'; }
+});
+$('folderList').addEventListener('dragstart', e => { const r = e.target.closest('.frow'); if (r && folders.some(f => f.id === r.dataset.folder)) { e.dataTransfer.setData('text/folder-id', r.dataset.folder); e.dataTransfer.effectAllowed = 'move'; } });
+$('folderList').addEventListener('dragover', e => { const r = e.target.closest('.frow'); if (r && r.dataset.folder !== 'all') { e.preventDefault(); r.classList.add('drop'); } });
+$('folderList').addEventListener('dragleave', e => { const r = e.target.closest('.frow'); if (r) r.classList.remove('drop'); });
+$('folderList').addEventListener('drop', async e => {
+  const r = e.target.closest('.frow'); if (!r) return; e.preventDefault(); r.classList.remove('drop');
+  const target = r.dataset.folder === 'none' ? null : r.dataset.folder;
+  const fid = e.dataTransfer.getData('text/folder-id');
+  if (fid) { if (fid !== target) await moveFolder(fid, target); return; }
+  const id = e.dataTransfer.getData('text/box-id'); if (id) await moveToFolder(id, target);
+});
+async function moveToFolder(boxId, folderId) {
+  const b = library.find(x => x.id === boxId);
+  if (b) { b.folder = folderId; await persist(b); }
+  if (cur && cur.id === boxId) cur.folder = folderId;
+  renderList();
+  const f = folders.find(x => x.id === folderId);
+  toast(f ? `Moved to “${f.name}”` : 'Removed from folder');
+}
+$('boxFolder').addEventListener('change', async () => {
+  const v = $('boxFolder').value || null;
+  if (cur.id) await moveToFolder(cur.id, v); else { cur.folder = v; renderList(); }
+});
+function renderList() {
+  renderFolders();
+  const q = $('search').value.trim().toLowerCase();
+  const items = library.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))
+    .filter(b => curFolder === 'all' || (curFolder === 'none' ? !folderOf(b) : folderOf(b) === curFolder))
+    .filter(b => !q || (b.name + ' ' + styleName(b) + ' ' + (b.notes || '') + ' ' + (b.imp ? b.imp.fileName : '')).toLowerCase().includes(q));
+  const subs = curFolder !== 'all' && curFolder !== 'none' && !q ? childFolders(curFolder) : [];
+  const up = curFolderId() ? folders.find(f => f.id === curFolder) : null;
+  const head = up ? `<div class="fpath"><button class="fup" data-open="${up.parent || 'all'}" title="Up one level">↑</button><span>${esc(folderPath(up.id))}</span></div>` : '';
+  const subHtml = subs.map(f => `<div class="fcard" data-open="${f.id}" draggable="true"><span>📁</span><span class="n">${esc(f.name)}</span><span class="fcount">${library.filter(b => subtreeIds(f.id).includes(folderOf(b))).length}</span></div>`).join('');
+  $('list').innerHTML = head + subHtml + (items.length ? items.map(b => {
+    const d = dimsText(b.params || {});
+    return `<div class="card ${cur && cur.id === b.id ? 'active' : ''}" data-id="${b.id}" draggable="true">
+      ${b.thumb ? `<img src="${b.thumb}" alt="">` : '<div class="ph"></div>'}
+      <div class="t"><div class="n">${esc(b.name)}</div><div class="m">${esc(styleShort(b))}${d ? ' · ' + d : ''}</div></div></div>`;
+  }).join('') : subs.length ? '' : `<div class="empty">${!library.length ? 'Your library is empty.<br>Click “New box” to start.' : q ? 'No boxes match your search.' : 'This folder is empty.<br>Drag boxes here, or right-click to paste.'}</div>`);
+}
+$('list').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) { curFolder = o.dataset.open; saveFolders(); renderList(); return; }
+  const c = e.target.closest('.card'); if (!c) return;
+  const b = library.find(x => x.id === c.dataset.id);
+  if (b && (!cur || b.id !== cur.id) && confirmDiscard()) openBox(b);
+});
+$('search').addEventListener('input', renderList);
+
+// ================= editor =================
+$('swatches').innerHTML = COLOR_PRESETS.map((c, i) => `<div class="sw" data-i="${i}" title="${esc(c.name)}" style="background:${c.out}"><span style="background:${c.in}"></span></div>`).join('');
+const roleSelect = (attr, role) => `<select ${attr}>${dieInks().map(i => `<option value="${esc(i.name)}" ${i.name === role ? 'selected' : ''}>${esc(inkTitle(i.name))}</option>`).join('')}${role !== 'ignore' && !dieInks().some(i => i.name === role) ? `<option value="${esc(role)}" selected>${esc(role)}</option>` : ''}<option value="ignore" ${role === 'ignore' ? 'selected' : ''}>Ignore (not a die line)</option></select>`;
+const groupRows = (groups, attrName) => groups.map((g, i) => `<div class="grp"><span class="swc" style="background:${g.swatch}"></span>
+  <span class="gl" title="${esc(g.label)}">${esc(g.label)}<small>${(g.segs.length / 4).toLocaleString('en-US')} segments</small></span>${roleSelect(`data-${attrName}="${i}"`, g.role)}</div>`).join('');
+const p3dOptions = sel => `<option value="auto" ${sel === 'auto' ? 'selected' : ''}>Fold from the die line (automatic)</option><option value="" ${!sel ? 'selected' : ''}>No 3D – picture only</option>` + Object.entries(STYLES).map(([k, s]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>Approximate as ${esc(s.short)}</option>`).join('');
+
+function renderEditor() {
+  $('name').value = cur.name;
+  $('notes').value = cur.notes || '';
+  $('colOut').value = cur.colors.out; $('colIn').value = cur.colors.in;
+  markSwatch();
+  if (isImp(cur)) {
+    $('style').innerHTML = `<option>Imported die line (${esc(cur.imp.fileName)})</option>`; $('style').disabled = true;
+    const p = cur.params;
+    $('params').innerHTML = ['L', 'W', 'H', 'T'].map(k => `<div class="field"><label for="p_${k}">${{ L: 'Length', W: 'Width', H: 'Height', T: 'Board thickness' }[k]}<span class="hint" id="h_${k}">${k === 'T' ? 'used to work out the inside size' : ''}</span></label>
+      <div class="unit"><input type="number" id="p_${k}" data-k="${k}" min="0" step="${k === 'T' ? 0.1 : 1}" value="${p[k] != null ? p[k] : ''}"></div></div>`).join('') + `
+      <div class="row" id="origSize" style="display:none;margin-bottom:6px"><button class="btn" data-act="origsize">↺ Back to original size</button></div>
+      <h2>3D preview</h2>
+      <select class="style" id="p3d" style="margin-top:0">${p3dOptions(cur.p3d)}</select>
+      ${cur.p3d === 'auto' ? `<div class="hint2">Double-click a crease in the die line to set its fold angle (e.g. 180° for walls that roll over inside). Click a panel to make it the base. Height is the vertical side – use Turn / Tip if it's wrong.</div>
+      <div class="field"><label for="foldSide">Die line drawn from<span class="hint">outside = print side</span></label><select id="foldSide"><option value="1" ${cur.fold3d && cur.fold3d.flip === false ? '' : 'selected'}>Outside</option><option value="0" ${cur.fold3d && cur.fold3d.flip === false ? 'selected' : ''}>Inside</option></select></div>
+      <div class="row"><button class="btn" data-act="rot" title="Tip the folded box forward 90° (changes which side is the height)">↻ Turn</button><button class="btn" data-act="tip" title="Tip the folded box sideways 90°">⤾ Tip</button><button class="btn" data-act="resetfold">Reset folds</button></div>`
+      : `<div class="hint2">Use the closest built-in style with the dimensions above, or show a picture.</div>`}
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="pic">${cur.picture ? 'Change picture' : 'Add picture'}</button>${cur.picture ? '<button class="btn danger" data-act="rmpic">Remove</button>' : ''}</div>
+      <h2>Line types</h2>
+      <div class="grps">${groupRows(cur.imp.groups, 'grp')}</div>
+      <h2>Original file</h2>
+      <div class="row"><button class="btn" data-act="orig" title="Download the file you imported">⤓ ${esc(cur.imp.fileName)}</button></div>`;
+    $('dimsHead').style.display = '';
+  } else {
+    $('style').disabled = false;
+    const groups = [...new Set(Object.values(STYLES).map(s => s.group || 'Other'))];
+    $('style').innerHTML = groups.map(g => `<optgroup label="${esc(g)}">` + Object.entries(STYLES).filter(([, s]) => (s.group || 'Other') === g).map(([k, s]) => `<option value="${k}">${esc(s.name)}</option>`).join('') + '</optgroup>').join('');
+    $('style').value = cur.style;
+    $('params').innerHTML = STYLES[cur.style].params.map(d => {
+      if (d.type === 'bool') return `<div class="field"><label for="p_${d.key}">${esc(d.label)}</label><select id="p_${d.key}" data-k="${d.key}"><option value="1">Yes</option><option value="0">No</option></select></div>`;
+      if (d.type === 'select') return `<div class="field"><label for="p_${d.key}">${esc(d.label)}</label><select id="p_${d.key}" data-k="${d.key}">${d.options().map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></div>`;
+      if (d.key === 'T' && STYLES[cur.style].wood) {
+        const w = WOODS[cur.params.mat] || WOODS.mdf;
+        return `<div class="field"><label for="p_T">${esc(d.label)}<span class="hint">${esc(w.name)}: ${w.th.join(' · ')} mm</span></label>
+          <div class="unit"><input type="number" id="p_T" data-k="T" min="${d.min}" max="${d.max}" step="${d.step || 1}" list="thList"><datalist id="thList">${w.th.map(v => `<option value="${v}">`).join('')}</datalist></div></div>`;
+      }
+      return `<div class="field"><label for="p_${d.key}">${esc(d.label)}${d.hint ? `<span class="hint">${esc(d.hint)}</span>` : ''}</label>
+        <div class="unit${d.unit === '' ? ' nounit' : ''}"><input type="number" id="p_${d.key}" data-k="${d.key}" min="${d.min}" max="${d.max}" step="${d.step || 1}"></div></div>`;
+    }).join('');
+    for (const d of STYLES[cur.style].params) $('p_' + d.key).value = d.type === 'bool' ? String(cur.params[d.key] ? 1 : 0) : cur.params[d.key];
+    if (STYLES[cur.style].wood) { $('p_bit').closest('.field').style.display = cur.params.tool === 'cnc' ? '' : 'none'; }
+  }
+  const isWood = !isImp(cur) && STYLES[cur.style].wood;
+  $('colHead').textContent = isWood ? 'Wood colour (from the material)' : 'Board colour';
+  $('swatches').style.display = isWood ? 'none' : '';
+  document.querySelectorAll('.foldsec').forEach(el => el.style.display = isWood ? 'none' : '');
+  $('btnDel').disabled = !cur.id; $('btnDup').disabled = !cur.id;
+  setDirty(dirty);
+}
+function markSwatch() {
+  document.querySelectorAll('#swatches .sw').forEach(s => {
+    const c = COLOR_PRESETS[s.dataset.i];
+    s.classList.toggle('on', c.out === cur.colors.out && c.in === cur.colors.in);
+  });
+}
+$('params').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  if (isImp(cur)) {
+    const v = parseFloat(e.target.value);
+    if (k === 'T' || !dimInfo) { cur.params[k] = isFinite(v) && v > 0 ? v : null; setDirty(); rebuild(false); return; }
+    if (!(v >= 5)) return;                 // wait until a sensible size is typed
+    if (!cur.resize) cur.resize = dimInfo.orig.slice();
+    cur.resize[dimInfo.lab[k]] = v;
+    setDirty(); rebuild(false); return;
+  }
+  const d = STYLES[cur.style].params.find(x => x.key === k);
+  if (d.type === 'select') return;
+  let v = parseFloat(e.target.value);
+  if (!isFinite(v)) return;
+  if (d.type !== 'bool') v = Math.max(d.min, Math.min(d.max, v));
+  cur.params[k] = v; setDirty(); rebuild(false);
+});
+$('params').addEventListener('change', e => {
+  if (e.target.id === 'p3d') { cur.p3d = e.target.value || null; setDirty(); renderEditor(); rebuild(true); return; }
+  if (e.target.id === 'foldSide') { foldCfg().flip = e.target.value === '1'; setDirty(); rebuild(false); return; }
+  if (e.target.dataset.grp !== undefined) { cur.imp.groups[+e.target.dataset.grp].role = e.target.value; setDirty(); rebuild(false); return; }
+  const k = e.target.dataset.k; if (!k || isImp(cur)) return;
+  const d = STYLES[cur.style].params.find(x => x.key === k);
+  if (d.type === 'select') {
+    cur.params[k] = e.target.value;
+    if (k === 'mat') applyWood(true);
+    if (k === 'tool') cur.params.kerf = e.target.value === 'cnc' ? 0 : (WOODS[cur.params.mat] || WOODS.mdf).kerf;
+    setDirty(); renderEditor(); rebuild(false); return;
+  }
+  if (d.type !== 'bool') e.target.value = cur.params[k];
+});
+$('params').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'pic') pickPicture(url => { cur.picture = url; setDirty(); renderEditor(); rebuild(false); });
+  else if (act === 'rot' || act === 'tip') {
+    const f = foldCfg(), q0 = new THREE.Quaternion().fromArray(foldInfo && foldInfo.orientQ || qArr([1, 0, 0], -90));
+    f.orient = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(act === 'rot' ? 1 : 0, 0, act === 'tip' ? 1 : 0), Math.PI / 2).multiply(q0).toArray();
+    delete f.upright; setDirty(); rebuild(true);
+  }
+  else if (act === 'resetfold') { const f = foldCfg(); f.angles = {}; f.root = null; delete f.orient; delete f.upright; setDirty(); rebuild(true); }
+  else if (act === 'origsize') { cur.resize = null; cur.strips = null; setDirty(); rebuild(false); }
+  else if (act === 'rmpic') { cur.picture = null; setDirty(); renderEditor(); rebuild(false); }
+  else if (act === 'orig') {
+    const f = await DB.getFile(cur.id || cur.origFrom || '-');
+    if (f && f.blob) download(f.name, f.blob); else toast('The original file is not stored for this box.');
+  }
+});
+$('name').addEventListener('input', () => { cur.name = $('name').value; setDirty(); });
+$('notes').addEventListener('input', () => { cur.notes = $('notes').value; setDirty(); });
+$('style').addEventListener('change', () => {
+  if (isImp(cur)) return;
+  const old = cur.params; cur.style = $('style').value;
+  const p = defaultParams(cur.style);
+  for (const k of ['L', 'W', 'H']) { const d = STYLES[cur.style].params.find(x => x.key === k); if (old[k] >= d.min && old[k] <= d.max) p[k] = old[k]; }
+  cur.params = p;
+  if (STYLES[cur.style].wood) applyWood(false); else if (cur.colors.edge) { const c = COLOR_PRESETS[0]; cur.colors = { out: c.out, in: c.in }; }
+  setDirty(); renderEditor(); rebuild(true);
+});
+// wooden boxes: the material sets the colours, and its usual thickness / kerf
+function applyWood(changeT) {
+  const w = WOODS[cur.params.mat] || WOODS.mdf;
+  cur.colors = { out: w.face, in: w.face, edge: w.edge };
+  if (changeT && !w.th.includes(cur.params.T)) cur.params.T = w.def;
+  if (changeT && cur.params.tool !== 'cnc') cur.params.kerf = w.kerf;
+}
+$('swatches').addEventListener('click', e => {
+  const s = e.target.closest('.sw'); if (!s) return;
+  const c = COLOR_PRESETS[s.dataset.i]; cur.colors = { out: c.out, in: c.in };
+  $('colOut').value = c.out; $('colIn').value = c.in; markSwatch(); setDirty(); viewer.setColors(cur.colors); drawDie();
+});
+$('colOut').addEventListener('input', () => { cur.colors.out = $('colOut').value; markSwatch(); setDirty(); viewer.setColors(cur.colors); });
+$('colIn').addEventListener('input', () => { cur.colors.in = $('colIn').value; markSwatch(); setDirty(); viewer.setColors(cur.colors); drawDie(); });
+
+// pick an image file and return a downsized JPEG data URL
+function pickPicture(cb) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => { const f = inp.files[0]; if (f) cb(await shrinkImage(f, 1400)); };
+  inp.click();
+}
+function shrinkImage(src, maxSide, w, h) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      if (w && h) { // cover-crop to w×h
+        c.width = w; c.height = h; const s = Math.max(w / img.width, h / img.height);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s);
+      } else {
+        const s = Math.min(1, maxSide / Math.max(img.width, img.height));
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+      }
+      res(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => res(null);
+    img.src = typeof src === 'string' ? src : URL.createObjectURL(src);
+  });
+}
+
+// ================= model / die line =================
+// where a cut line lies on top of another line (crease, V-groove…), the cut wins: that part of the other line is removed
+function cutPriority(layers) {
+  const cuts = []; for (const l of layers) if (inkKind(l.ink) === 'cut') cuts.push(...l.segs);
+  if (!cuts.length) return layers;
+  const TOL = 0.1, cell = 20, grid = new Map(), key = (x, y) => x + ',' + y;
+  cuts.forEach((c, i) => {
+    const x0 = Math.floor(Math.min(c[0][0], c[1][0]) / cell), x1 = Math.floor(Math.max(c[0][0], c[1][0]) / cell), y0 = Math.floor(Math.min(c[0][1], c[1][1]) / cell), y1 = Math.floor(Math.max(c[0][1], c[1][1]) / cell);
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const k = key(x, y); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+  });
+  return layers.map(l => {
+    if (inkKind(l.ink) === 'cut') return l;
+    const out = [];
+    for (const sg of l.segs) {
+      const [a, b] = sg, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+      if (len < 1e-6) continue;
+      const cand = new Set();
+      const x0 = Math.floor(Math.min(a[0], b[0]) / cell), x1 = Math.floor(Math.max(a[0], b[0]) / cell), y0 = Math.floor(Math.min(a[1], b[1]) / cell), y1 = Math.floor(Math.max(a[1], b[1]) / cell);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const i of grid.get(key(x, y)) || []) cand.add(i);
+      const cov = [];
+      for (const i of cand) {
+        const c = cuts[i], dist = p => Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / len;
+        if (dist(c[0]) > TOL || dist(c[1]) > TOL) continue;
+        let t0 = ((c[0][0] - a[0]) * dx + (c[0][1] - a[1]) * dy) / (len * len), t1 = ((c[1][0] - a[0]) * dx + (c[1][1] - a[1]) * dy) / (len * len);
+        if (t0 > t1) [t0, t1] = [t1, t0];
+        t0 = Math.max(0, t0); t1 = Math.min(1, t1);
+        if (t1 - t0 > 1e-6) cov.push([t0, t1]);
+      }
+      if (!cov.length) { out.push(sg); continue; }
+      cov.sort((u, v) => u[0] - v[0]);
+      let t = 0; const pt = k => [a[0] + dx * k, a[1] + dy * k];
+      for (const [u, v] of cov) { if ((u - t) * len > 0.01) out.push([pt(t), pt(u)]); t = Math.max(t, v); }
+      if ((1 - t) * len > 0.01) out.push([pt(t), pt(1)]);
+    }
+    return Object.assign({}, l, { segs: out });
+  });
+}
+function finishDie(layers, area) {
+  const order = n => { const k = INKSET.inks.findIndex(i => i.name === n); return k < 0 ? 999 : k; };
+  layers = cutPriority(layers.filter(l => l.segs.length)).filter(l => l.segs.length).sort((a, b) => order(a.ink) - order(b.ink));
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const l of layers) for (const seg of l.segs) for (const [x, y] of seg) { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+  if (!isFinite(minX)) { minX = minY = 0; maxX = maxY = 100; }
+  for (const l of layers) l.len = l.segs.reduce((t, s) => t + Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]), 0);
+  return { layers, bbox: { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY }, area };
+}
+function segsToDie(groups) {
+  const map = new Map();
+  for (const g of groups) {
+    if (g.role === 'ignore') continue;
+    if (!map.has(g.role)) map.set(g.role, []);
+    const arr = map.get(g.role), s = g.segs;
+    for (let i = 0; i + 3 < s.length; i += 4) arr.push([[s[i], s[i + 1]], [s[i + 2], s[i + 3]]]);
+  }
+  return finishDie([...map].map(([ink, segs]) => ({ ink, segs })), null);
+}
+const builtinDie = d => finishDie([{ ink: INKSET.cutInk, segs: d.cuts }, { ink: INKSET.creaseInk, segs: d.creases }], d.area);
+function setViewMode(mode) {   // '3d' | 'pic' | 'none'
+  const v = $('view3d'); v.dataset.mode = mode;
+  $('picView').innerHTML = mode === 'pic' ? `<img src="${cur.picture}" alt="">` : mode === 'none' ? '<div>No 3D preview for this imported die line.<br>Choose “Approximate as …” or add a picture on the left.</div>' : '';
+  $('btnPng').disabled = mode !== '3d'; $('btnFbx').disabled = mode !== '3d';
+}
+// ---- automatic folding of imported die lines ----
+let foldInfo = null, graphCache = { key: null, graph: null };
+function foldCfg() { if (!cur.fold3d) cur.fold3d = { root: null, angles: {}, flip: true }; return cur.fold3d; }
+const qArr = (axis, deg) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...axis), deg * Math.PI / 180).toArray();
+let dimInfo = null;      // detected size of an imported die line
+// mostly V-grooves (rigid board) rather than creases?
+function isVGroove(d) { const len = k => d.layers.filter(l => inkKind(l.ink) === k).reduce((t, l) => t + (l.len || 0), 0); return len('vcut') > len('fold'); }
+function importGeometry() {
+  const base = segsToDie(cur.imp.groups);
+  const lines = base.layers.map(l => ({ kind: inkKind(l.ink), segs: l.segs })).filter(l => l.kind !== 'none');
+  const key = cur.id + '|' + base.layers.map(l => l.ink + ':' + inkKind(l.ink) + ':' + l.segs.length).join(',') + '|' + base.bbox.w.toFixed(2) + 'x' + base.bbox.h.toFixed(2);
+  if (graphCache.key !== key) graphCache = { key, graph: buildPanels(lines) || { panels: [], hinges: [] } };
+  const g = graphCache.graph, cfg = foldCfg();
+  const fm0 = foldModel(g, cfg);
+  const an = g.panels.length && g.hinges.length ? analyzeFold(g, fm0) : null;
+  const q = cfg.orient || (cfg.upright != null && cfg.upright !== -90 ? qArr([1, 0, 0], cfg.upright) : null) || (an ? an.defaultQ : qArr([1, 0, 0], -90));
+  let remap = null;
+  dimInfo = null;
+  if (an) {
+    const T = cur.params.T || 0, vg = isVGroove(base);
+    const lab = axisLabels(an.ext, q), orig = insideSizes(an, T, vg);
+    let inside = orig.slice();
+    if (cur.resize) inside = orig.map((v, k) => cur.resize[k] > 0 ? cur.resize[k] : v);
+    const rm = makeRemap(g, an, outsideFromInside(an, inside, T, vg), cur.strips);
+    if (cur.resize || cur.strips) remap = rm;
+    dimInfo = { lab, inside, orig, vg, chains: rm.info, allow: an.ext.map((e, k) => e - orig[k]), ext: an.ext };
+  }
+  const die2 = remap ? finishDie(base.layers.map(l => ({ ink: l.ink, segs: l.segs.map(sg => [remap(sg[0]), remap(sg[1])]) })), null) : base;
+  const fm = remap ? foldModel(g, Object.assign({}, cfg, { remap })) : fm0;
+  fm.orientQ = q;
+  return { die: die2, fm, q };
+}
+function rebuild(refit) {
+  let warn = [];
+  foldInfo = null;
+  if (isImp(cur)) {
+    const ig = importGeometry();
+    die = ig.die;
+    model = null;
+    if (dimInfo) for (const k of ['L', 'W', 'H']) cur.params[k] = Math.round(dimInfo.inside[dimInfo.lab[k]] * 10) / 10;
+    for (const k of ['L', 'W', 'H']) {
+      const inp = $('p_' + k), hint = $('h_' + k);
+      if (inp && document.activeElement !== inp) inp.value = cur.params[k] != null ? cur.params[k] : '';
+      if (hint) hint.textContent = !dimInfo ? 'optional' : cur.resize && Math.abs(dimInfo.inside[dimInfo.lab[k]] - dimInfo.orig[dimInfo.lab[k]]) > 0.05 ? `resized · was ${fmt(dimInfo.orig[dimInfo.lab[k]])}` : 'from die line';
+    }
+    if ($('origSize')) $('origSize').style.display = cur.resize || cur.strips ? '' : 'none';
+    if (cur.p3d === 'auto') {
+      foldInfo = ig.fm;
+      foldInfo.steps = getSteps(); viewer.setModel(foldInfo, cur.colors, cur.params.T || 1.5, refit); setViewMode(foldInfo.panels.length ? '3d' : 'none');
+      warn.push(...foldInfo.notes);
+    } else if (cur.p3d) {
+      const p = defaultParams(cur.p3d);
+      for (const k of ['L', 'W', 'H', 'T']) if (cur.params[k]) p[k] = cur.params[k];
+      const m3 = STYLES[cur.p3d].build(p);
+      viewer.setModel(m3, cur.colors, p.T, refit); setViewMode('3d');
+      if (!cur.params.L || !cur.params.W || !cur.params.H) warn.push('Enter length, width and height to size the 3D approximation.');
+    } else setViewMode(cur.picture ? 'pic' : 'none');
+    if (!die.layers.length) warn.push('No lines are assigned to a die line ink. Check the line types below.');
+    else if (!dimInfo) warn.push('The box size could not be measured from this die line (no folding panels found). You can type the dimensions by hand.');
+  } else {
+    model = STYLES[cur.style].build(cur.params);
+    for (const p of model.panels) if (p.hinge) { p.defAngle = p.angle; if (cur.foldAngles && cur.foldAngles[p.id] != null) p.angle = cur.foldAngles[p.id]; }
+    die = builtinDie(dieline(model));
+    model.steps = getSteps(); viewer.setModel(model, cur.colors, cur.params.T, refit); setViewMode('3d');
+    warn = model.notes.slice();
+  }
+  drawDie();
+  const b = die.bbox;
+  $('stats').innerHTML = `
+    <dt>Flat size</dt><dd>${fmt(b.w)} × ${fmt(b.h)} mm</dd>
+    ${die.area != null ? `<dt>Board area</dt><dd>${fmt(die.area / 1e6, 3)} m²</dd>` : ''}
+    <dt>Sheet area (bounding)</dt><dd>${fmt(b.w * b.h / 1e6, 3)} m²</dd>
+    ${die.layers.map(l => `<dt><span class="inkdot" style="background:${inkColor(l.ink)}"></span>${esc(l.ink)}</dt><dd>${fmt(l.len / 1000, 2)} m</dd>`).join('')}
+    ${model && !model.wood ? `<dt>Panels</dt><dd>${model.panels.length}</dd>` : ''}
+    ${model && model.wood ? `<dt>Material</dt><dd>${esc((WOODS[model.wood.mat] || WOODS.mdf).name)}, ${fmt(cur.params.T)} mm</dd>
+      <dt>Parts</dt><dd>${model.panels.length}</dd>
+      <dt>Outside size</dt><dd>${model.wood.outer.map(v => fmt(v)).join(' × ')} mm</dd>
+      <dt>Weight (approx.)</dt><dd>${fmt(model.wood.weight * 1000, 0)} g</dd>` : ''}`;
+  if (b.w > 1600 || b.h > 1200) warn.push('Flat sheet is larger than most cutting tables (approx. 1600 × 1200 mm).');
+  $('warnings').innerHTML = warn.map(w => `<div class="warn">${esc(w)}</div>`).join('');
+}
+
+// ================= die line preview (SVG) =================
+// ---- measurement chains (panel sizes between straight creases) ----
+function brkPts(d, vertical) {
+  const b = d.bbox, out = [];
+  for (const l of d.layers) {
+    const k = inkKind(l.ink); if (k !== 'fold' && k !== 'vcut') continue;
+    for (const sg of l.segs) {
+      const [p, q] = sg, dx = Math.abs(q[0] - p[0]), dy = Math.abs(q[1] - p[1]);
+      if (vertical ? (dx < 0.3 && dy > (b.h * 0.04)) : (dy < 0.3 && dx > (b.w * 0.04))) out.push(vertical ? (p[0] + q[0]) / 2 : (p[1] + q[1]) / 2);
+    }
+  }
+  const lo = vertical ? b.minX : b.minY, hi = vertical ? b.maxX : b.maxY;
+  const pts = [lo]; for (const v of out.sort((x, y) => x - y)) if (v - pts[pts.length - 1] > 0.5 && hi - v > 0.5) pts.push(v);
+  pts.push(hi); return pts;
+}
+const PARAM_NAMES = { L: 'Length', W: 'Width', H: 'Height' };
+// built-in designs: find which setting drives each strip by nudging every setting a little
+let builtinCache = { key: null, val: null };
+function builtinChains() {
+  const key = cur.style + JSON.stringify(cur.params);
+  if (builtinCache.key === key) return builtinCache.val;
+  const chainsOf = p => { try { const dd = builtinDie(dieline(STYLES[cur.style].build(p))); return { x: brkPts(dd, true), y: brkPts(dd, false) }; } catch (e) { return null; } };
+  const base = chainsOf(cur.params);
+  const res = { x: { pts: base.x, meta: [] }, y: { pts: base.y, meta: [] } };
+  const defs = STYLES[cur.style].params.filter(d => d.type !== 'bool' && d.type !== 'select' && d.key !== 'T' && !(d.hint && cur.params[d.key] === 0));
+  const derivs = [];
+  for (const d of defs) {
+    const p2 = Object.assign({}, cur.params, { [d.key]: cur.params[d.key] + 1 }), c2 = chainsOf(p2);
+    derivs.push({ d, c2 });
+  }
+  for (const c of ['x', 'y']) {
+    const pts = base[c];
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const len = pts[i + 1] - pts[i];
+      let best = null;
+      for (const { d, c2 } of derivs) {
+        if (!c2 || c2[c].length !== pts.length) continue;
+        const dv = (c2[c][i + 1] - c2[c][i]) - len;
+        if (Math.abs(dv) > 0.2 && (!best || Math.abs(dv) > Math.abs(best.dv) + 1e-6)) best = { key: d.key, label: d.label, dv };
+      }
+      res[c].meta.push(best ? { param: best.key, deriv: best.dv, len, what: best.label } : { len });
+    }
+  }
+  builtinCache = { key, val: res };
+  return res;
+}
+// chains for the box on screen: positions + what each strip means
+function dimChains() {
+  if (!die) return null;
+  if (!isImp(cur) && STYLES[cur.style].wood) return { x: { pts: brkPts(die, true), meta: [] }, y: { pts: brkPts(die, false), meta: [] } };   // separate parts: sheet size only
+  if (!isImp(cur)) return builtinChains();
+  if (dimInfo && dimInfo.chains) {
+    const lbl = ax => Object.keys(dimInfo.lab).find(k => dimInfo.lab[k] === ax);
+    const conv = ch => ({ pts: ch.news, meta: ch.meta.map((m, i) => Object.assign({}, m, { i, len: ch.news[i + 1] - ch.news[i], what: m.mode === 'const' ? 'this flap only (and others of the same size)' : PARAM_NAMES[lbl(m.axis)] + (m.mode === 'half' ? ' (half)' : '') })) });
+    return { x: conv(dimInfo.chains.x), y: conv(dimInfo.chains.y), imp: true };
+  }
+  return { x: { pts: brkPts(die, true), meta: [] }, y: { pts: brkPts(die, false), meta: [] } };
+}
+function dimOverlay(d, sw, fs) {
+  const b = d.bbox, ch = dimChains() || { x: { pts: brkPts(d, true), meta: [] }, y: { pts: brkPts(d, false), meta: [] } };
+  const n = v => +v.toFixed(2), label = v => fmt(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 : 1);
+  const tick = fs * 0.35;
+  const editable = (c, i) => { const m = ch[c].meta[i]; return m && (m.param || m.mode); };
+  const textAttrs = (c, i) => editable(c, i) ? ` class="dimlbl" data-c="${c}" data-i="${i}"><title>Click to change – ${esc(ch[c].meta[i].what)}</title` : '';
+  let o = `<g class="dims" stroke="#7b6a58" stroke-width="${sw}" fill="#5e4f40" font-size="${fs}" font-family="Segoe UI, system-ui, sans-serif">`;
+  // horizontal chains above the die line: panels, then overall width
+  const xs = ch.x.pts, yTop = -(b.maxY), y1 = yTop - fs * 1.8, y2 = yTop - fs * 3.9;
+  const hChain = (pts, y, c) => {
+    for (const x of pts) o += `<line x1="${n(x)}" y1="${n(yTop - fs * 0.4)}" x2="${n(x)}" y2="${n(y - tick)}" stroke-opacity=".45"/><line x1="${n(x - tick)}" y1="${n(y + tick)}" x2="${n(x + tick)}" y2="${n(y - tick)}"/>`;
+    o += `<line x1="${n(pts[0])}" y1="${n(y)}" x2="${n(pts[pts.length - 1])}" y2="${n(y)}"/>`;
+    for (let i = 0; i + 1 < pts.length; i++) { const w = pts[i + 1] - pts[i], t = label(w); const f2 = Math.min(fs, w / (0.62 * t.length)); if (f2 >= fs * 0.6) o += `<text x="${n((pts[i] + pts[i + 1]) / 2)}" y="${n(y - fs * 0.35)}" font-size="${n(f2)}" text-anchor="middle" stroke="none"${c ? textAttrs(c, i) : ''}>${t}</text>`; }
+  };
+  if (xs.length > 2) hChain(xs, y1, 'x');
+  hChain([b.minX, b.maxX], xs.length > 2 ? y2 : y1, xs.length > 2 ? null : 'x');
+  // vertical chains on the left: panels, then overall height
+  const ys = ch.y.pts, xL = b.minX, x1 = xL - fs * 1.8, x2 = xL - fs * 3.9;
+  const vChain = (pts, x, c) => {
+    for (const y of pts) o += `<line x1="${n(xL - fs * 0.4)}" y1="${n(-y)}" x2="${n(x - tick)}" y2="${n(-y)}" stroke-opacity=".45"/><line x1="${n(x - tick)}" y1="${n(-y + tick)}" x2="${n(x + tick)}" y2="${n(-y - tick)}"/>`;
+    o += `<line x1="${n(x)}" y1="${n(-pts[0])}" x2="${n(x)}" y2="${n(-pts[pts.length - 1])}"/>`;
+    for (let i = 0; i + 1 < pts.length; i++) { const h = pts[i + 1] - pts[i], t = label(h); const f2 = Math.min(fs, h / (0.62 * t.length)); if (f2 >= fs * 0.6) { const cy = -(pts[i] + pts[i + 1]) / 2, cx = x - fs * 0.35; o += `<text x="${n(cx)}" y="${n(cy)}" font-size="${n(f2)}" text-anchor="middle" transform="rotate(-90 ${n(cx)} ${n(cy)})" stroke="none"${c ? textAttrs(c, i) : ''}>${t}</text>`; } }
+  };
+  if (ys.length > 2) vChain(ys, x1, 'y');
+  vChain([b.minY, b.maxY], ys.length > 2 ? x2 : x1, ys.length > 2 ? null : 'y');
+  return o + '</g>';
+}
+// length of every line: segments of the same ink that continue each other are measured as one line
+function lineLengthOverlay(d, fs) {
+  const n = v => +v.toFixed(2), kf = p => p[0].toFixed(2) + ',' + p[1].toFixed(2);
+  let o = `<g class="linelens" font-size="${fs}" font-family="Segoe UI, system-ui, sans-serif" text-anchor="middle">`;
+  const placed = [];   // skip labels that would sit on top of another one (e.g. both sides of a slot)
+  for (const l of d.layers) {
+    const segs = l.segs, ends = new Map();
+    segs.forEach((sg, i) => { for (const e of [0, 1]) { const k = kf(sg[e]); if (!ends.has(k)) ends.set(k, []); ends.get(k).push(i); } });
+    const used = new Set(), dir = sg => { const dx = sg[1][0] - sg[0][0], dy = sg[1][1] - sg[0][1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
+    const smooth = (a, b) => { const u = dir(a), v = dir(b); return Math.abs(u[0] * v[0] + u[1] * v[1]) > Math.cos(Math.PI / 10); };
+    for (let i = 0; i < segs.length; i++) {
+      if (used.has(i)) continue;
+      used.add(i);
+      const chain = [segs[i]];
+      // grow at both ends while exactly one same-ink segment continues smoothly
+      for (const side of [1, 0]) {
+        let curSeg = segs[i], pt = curSeg[side];
+        for (let guard = 0; guard < 5000; guard++) {
+          const nb = (ends.get(kf(pt)) || []).filter(j => !used.has(j));
+          const all = ends.get(kf(pt)) || [];
+          if (all.length !== 2 || nb.length !== 1 || !smooth(curSeg, segs[nb[0]])) break;
+          const j = nb[0], sj = segs[j]; used.add(j);
+          const far = kf(sj[0]) === kf(pt) ? sj[1] : sj[0];
+          if (side) chain.push([pt, far]); else chain.unshift([far, pt]);
+          curSeg = sj; pt = far;
+        }
+      }
+      const total = chain.reduce((t, sg) => t + Math.hypot(sg[1][0] - sg[0][0], sg[1][1] - sg[0][1]), 0);
+      if (total < 0.5) continue;
+      // label at the middle of the line, along its direction
+      let acc = 0, mid = chain[0][0], ang = 0;
+      for (const sg of chain) { const L = Math.hypot(sg[1][0] - sg[0][0], sg[1][1] - sg[0][1]); if (acc + L >= total / 2) { const t = (total / 2 - acc) / (L || 1); mid = [sg[0][0] + (sg[1][0] - sg[0][0]) * t, sg[0][1] + (sg[1][1] - sg[0][1]) * t]; ang = Math.atan2(-(sg[1][1] - sg[0][1]), sg[1][0] - sg[0][0]) * 180 / Math.PI; break; } acc += L; }
+      if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+      const t = fmt(total, Math.abs(total - Math.round(total)) < 0.05 ? 0 : 1);
+      const f2 = Math.min(fs, total / (0.62 * t.length + 0.8));
+      if (f2 < fs * 0.55) continue;
+      const nx = -Math.sin(ang * Math.PI / 180), ny = -Math.cos(ang * Math.PI / 180), off = f2 * 0.45;
+      const x = mid[0] + nx * off, y = -mid[1] + ny * off;
+      if (placed.some(q => Math.hypot(q[0] - x, q[1] - y) < f2 * 1.6)) continue;
+      placed.push([x, y]);
+      o += `<text x="${n(x)}" y="${n(y)}" font-size="${n(f2)}" fill="${inkColor(l.ink)}" transform="rotate(${n(ang)} ${n(x)} ${n(y)})">${t}</text>`;
+    }
+  }
+  return o + '</g>';
+}
+let showDims = true, showLens = false; try { showDims = localStorage.getItem('boxlib.dims') !== '0'; showLens = localStorage.getItem('boxlib.lens') === '1'; } catch (e) { }
+// zoom / pan state of the main die line preview (zoom 1 = whole die line fits)
+const dieView = { zoom: 1, cx: null, cy: null, fit: null };
+function dieSVG(svg, d, fillPanels, extra = '', dims = false, view = null) {
+  const b = d.bbox;
+  const rect = svg.getBoundingClientRect();
+  // font size for measurements: about 11 px on screen
+  let m = Math.max(b.w, b.h) * 0.06 + 10, fs = 0;
+  if (dims) {
+    const est = Math.min((rect.width || 800) / (b.w * 1.25), (rect.height || 300) / (b.h * 1.35));
+    fs = 11.5 / est; m = Math.max(m, fs * 5.6);
+  }
+  let vb = [b.minX - m, -(b.maxY + m), b.w + 2 * m, b.h + 2 * m];
+  let scale = Math.min((rect.width || 800) / vb[2], (rect.height || 300) / vb[3]);
+  if (dims) {   // settle the margin so the measurement text always fits
+    for (let i = 0; i < 3; i++) { fs = 11.5 / scale; m = Math.max(Math.max(b.w, b.h) * 0.06 + 10, fs * 5.8); vb = [b.minX - m, -(b.maxY + m), b.w + 2 * m, b.h + 2 * m]; scale = Math.min((rect.width || 800) / vb[2], (rect.height || 300) / vb[3]); }
+    fs = 11.5 / scale;
+  }
+  if (view) {
+    view.fit = vb.slice();
+    const z = view.zoom, w = vb[2] / z, h = vb[3] / z;
+    const cx = view.cx != null ? view.cx : vb[0] + vb[2] / 2, cy = view.cy != null ? view.cy : vb[1] + vb[3] / 2;
+    vb = [cx - w / 2, cy - h / 2, w, h]; scale *= z;
+    if (dims) fs = 11.5 / scale;
+  }
+  const sw = 1.3 / scale;
+  const line = s => `M${+s[0][0].toFixed(2)} ${+(-s[0][1]).toFixed(2)}L${+s[1][0].toFixed(2)} ${+(-s[1][1]).toFixed(2)}`;
+  const fills = fillPanels ? `<g fill="${cur.colors.in}" fill-opacity=".28">${fillPanels.map(p => `<path d="M${p.poly.map(q => q[0] + ' ' + -q[1]).join('L')}Z"/>`).join('')}</g>` : '';
+  svg.setAttribute('viewBox', vb.join(' '));
+  svg.innerHTML = fills + extra.replace(/SW/g, sw) + d.layers.slice().reverse().map(l =>
+    `<path d="${l.segs.map(line).join('')}" stroke="${inkColor(l.ink)}" stroke-width="${sw}" ${inkDash(l.ink) ? `stroke-dasharray="${6 * sw} ${4 * sw}"` : 'stroke-linecap="round"'} fill="none"><title>${esc(inkTitle(l.ink))}</title></path>`).join('') + (dims ? dimOverlay(d, sw * 0.8, fs) : '') + (view && showLens ? lineLengthOverlay(d, 10.5 / scale) : '');
+}
+function legendHTML(d) {
+  return d.layers.map(l => `<span title="${esc(inkTitle(l.ink))}"><i style="border-top:2px ${inkDash(l.ink) ? 'dashed' : 'solid'} ${inkColor(l.ink)}"></i>${esc(l.ink)}</span>`).join('');
+}
+// ---- zoom & pan in the die line preview ----
+let dieDrag = null, dieRedrawT = null;
+function dieUnitsPerPx() {
+  const svg = $('die'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  return { k: Math.max(vb.width / r.width, vb.height / r.height), r, vb };
+}
+function setDieViewBox() {   // fast update while zooming/panning; full redraw shortly after
+  const f = dieView.fit; if (!f) return;
+  const w = f[2] / dieView.zoom, h = f[3] / dieView.zoom;
+  $('die').setAttribute('viewBox', [dieView.cx - w / 2, dieView.cy - h / 2, w, h].join(' '));
+  $('zoomLbl').textContent = Math.round(dieView.zoom * 100) + '%';
+  clearTimeout(dieRedrawT); dieRedrawT = setTimeout(drawDie, 140);
+}
+function zoomDie(f, px, py) {
+  const { k, r, vb } = dieUnitsPerPx(); if (!dieView.fit) return;
+  if (dieView.cx == null) { dieView.cx = vb.x + vb.width / 2; dieView.cy = vb.y + vb.height / 2; }
+  const nz = Math.max(0.5, Math.min(80, dieView.zoom * f)); f = nz / dieView.zoom; if (f === 1) return;
+  // keep the point under the cursor in place
+  const ux = px == null ? dieView.cx : dieView.cx + (px - r.left - r.width / 2) * k;
+  const uy = py == null ? dieView.cy : dieView.cy + (py - r.top - r.height / 2) * k;
+  dieView.cx = ux + (dieView.cx - ux) / f; dieView.cy = uy + (dieView.cy - uy) / f;
+  dieView.zoom = nz; setDieViewBox();
+}
+function fitDie() { dieView.zoom = 1; dieView.cx = dieView.cy = null; drawDie(); }
+$('die').addEventListener('wheel', e => { e.preventDefault(); zoomDie(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+$('die').addEventListener('pointerdown', e => {
+  if (e.button !== 0 && e.button !== 1) return;
+  const vb = $('die').viewBox.baseVal;
+  if (dieView.cx == null) { dieView.cx = vb.x + vb.width / 2; dieView.cy = vb.y + vb.height / 2; }
+  dieDrag = { x: e.clientX, y: e.clientY, cx: dieView.cx, cy: dieView.cy, moved: false, id: e.pointerId };
+});
+window.addEventListener('pointermove', e => {
+  if (!dieDrag) return;
+  const dx = e.clientX - dieDrag.x, dy = e.clientY - dieDrag.y;
+  if (!dieDrag.moved && Math.hypot(dx, dy) < 4) return;
+  if (!dieDrag.moved) { dieDrag.moved = true; $('die').classList.add('panning'); }
+  const { k } = dieUnitsPerPx();
+  dieView.cx = dieDrag.cx - dx * k; dieView.cy = dieDrag.cy - dy * k; setDieViewBox();
+});
+window.addEventListener('pointerup', () => { if (!dieDrag) return; $('die').classList.remove('panning'); setTimeout(() => { dieDrag = null; }, 0); });
+$('die').addEventListener('dblclick', e => {
+  if (e.target.closest('.ostep.edit')) return;            // the step badge has its own editor
+  const h = e.target.closest('[data-hinge]');
+  if (h) { editAngle(h.dataset.hinge, h, e.clientX, e.clientY); return; }
+  if (!e.target.closest('[data-face],.dimlbl')) fitDie();
+});
+$('zoomIn').addEventListener('click', () => zoomDie(1.4));
+$('zoomOut').addEventListener('click', () => zoomDie(1 / 1.4));
+$('zoomFit').addEventListener('click', fitDie);
+// ---- fold order: { foldKey: step }. Built-in designs keep it on the box, imports with their fold settings ----
+function getSteps() { return isImp(cur) ? (cur.fold3d && cur.fold3d.steps) || null : cur.foldSteps || null; }
+function setSteps(v) { if (isImp(cur)) foldCfg().steps = v; else cur.foldSteps = v; }
+function stepsNow() { const s = getSteps(); return s && Object.keys(s).length ? s : viewer.defaultSteps(); }
+let showOrder = false, orderMode = null;   // orderMode: { steps, next, last } while clicking folds in order
+// every fold line of the box on screen: { key, a, b, mid, angle, def }
+function foldLines() {
+  if (foldInfo && foldInfo.hinges) return foldInfo.hinges;
+  if (!model) return [];
+  return model.panels.filter(p => p.hinge).map(p => ({ key: 'p:' + p.id, a: p.hinge[0], b: p.hinge[1], mid: [(p.hinge[0][0] + p.hinge[1][0]) / 2, (p.hinge[0][1] + p.hinge[1][1]) / 2], angle: p.angle, def: p.defAngle }));
+}
+function foldOverlay() {
+  const b = die.bbox, fs = Math.max(b.w, b.h) * 0.018;
+  const lines = foldLines();
+  if (!lines.length) return '';
+  const fmtA = a => a === 0 ? 'flat' : (+a.toFixed(1)) + '°';
+  const order = showOrder || orderMode ? (orderMode ? orderMode.steps : stepsNow()) : null;
+  const badge = h => { const st = order && order[h.key]; if (!st) return orderMode ? `<circle class="ostep todo" cx="${h.mid[0]}" cy="${-h.mid[1]}" r="${fs * 0.75}"/>` : ''; return `<circle class="ostep${orderMode ? '' : ' edit'}" data-stepkey="${h.key}" cx="${h.mid[0]}" cy="${-h.mid[1]}" r="${fs * 0.75}"><title>Step ${st} – click to type a new step</title></circle><text class="osteptxt" x="${h.mid[0]}" y="${-h.mid[1]}" font-size="${fs * 0.95}" dy="${fs * 0.33}">${st}</text>`; };
+  const angTxt = h => h.angle !== 90 && !order ? `<text x="${h.mid[0]}" y="${-h.mid[1]}" font-size="${fs}" dy="${fs * 0.35}">${fmtA(h.angle)}</text>` : '';
+  const hs = lines.map(h => `<g class="fhinge${h.angle !== 90 ? ' mod' : ''}" data-hinge="${h.key}"><line x1="${h.a[0]}" y1="${-h.a[1]}" x2="${h.b[0]}" y2="${-h.b[1]}" stroke-width="${fs * 0.9}"/>${angTxt(h)}${order ? badge(h) : ''}<title>Fold ${fmtA(h.angle)}${order && order[h.key] ? ' · step ' + order[h.key] : ''} – double-click to change</title></g>`).join('');
+  if (!foldInfo || !foldInfo.faces) return '<g class="hingesTop">' + hs + '</g>';
+  const faces = foldInfo.faces.map((f, i) => f.used ? `<path class="fface${f.root ? ' root' : ''}" data-face="${i}" d="M${f.poly.map(q => q[0].toFixed(2) + ' ' + (-q[1]).toFixed(2)).join('L')}Z"><title>${f.root ? 'Base panel' : 'Click to make this the base panel'}</title></path>` : '').join('');
+  return faces + '<g class="hingesTop">' + hs + '</g>';
+}
+function drawDie() {
+  if (!die) return;
+  dieSVG($('die'), die, model ? model.panels : null, foldOverlay(), showDims, dieView);
+  $('zoomLbl').textContent = Math.round(dieView.zoom * 100) + '%';
+  const top = $('die').querySelector('.hingesTop'); if (top) $('die').appendChild(top);
+  $('legend').innerHTML = legendHTML(die) + `<span>Flat: ${fmt(die.bbox.w)} × ${fmt(die.bbox.h)} mm</span><label class="dimtog"><input type="checkbox" id="dimsOn" ${showDims ? 'checked' : ''}> Measurements</label><label class="dimtog"><input type="checkbox" id="lensOn" ${showLens ? 'checked' : ''}> Line lengths</label>${model && model.wood ? '' : `<label class="dimtog"><input type="checkbox" id="orderOn" ${showOrder ? 'checked' : ''}> Fold order</label>`}`;
+}
+window.addEventListener('resize', () => drawDie());
+// drag the line between the 3D preview and the die line to resize them
+(function () {
+  const main = document.querySelector('.main'), sp = $('split'), KEY = 'boxlib.dieH';
+  const setH = (px, save) => {
+    const r = main.getBoundingClientRect(), bar = main.querySelector('.topbar').getBoundingClientRect().height;
+    const max = r.height - bar - 7 - 120;            // leave at least 120 px for the 3D preview
+    const h = Math.max(140, Math.min(max, px));
+    main.style.setProperty('--dieH', h + 'px');
+    if (save) try { localStorage.setItem(KEY, String(h / r.height)); } catch (e) { }
+    drawDie();
+  };
+  try { const f = parseFloat(localStorage.getItem(KEY)); if (f > 0 && f < 1) main.style.setProperty('--dieH', (f * 100).toFixed(2) + '%'); } catch (e) { }
+  let y0 = 0, h0 = 0, raf = 0;
+  sp.addEventListener('pointerdown', e => {
+    e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('drag'); document.body.classList.add('resizing');
+    y0 = e.clientY; h0 = main.lastElementChild.getBoundingClientRect().height;
+  });
+  sp.addEventListener('pointermove', e => {
+    if (!sp.classList.contains('drag')) return;
+    const y = e.clientY; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setH(h0 - (y - y0), false));
+  });
+  const end = e => { if (!sp.classList.contains('drag')) return; sp.classList.remove('drag'); document.body.classList.remove('resizing'); setH(main.lastElementChild.getBoundingClientRect().height, true); };
+  sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
+  sp.addEventListener('dblclick', () => { main.style.removeProperty('--dieH'); try { localStorage.removeItem(KEY); } catch (e) { } drawDie(); });
+})();
+$('legend').addEventListener('change', e => {
+  if (e.target.id === 'dimsOn') { showDims = e.target.checked; try { localStorage.setItem('boxlib.dims', showDims ? '1' : '0'); } catch (er) { } drawDie(); }
+  if (e.target.id === 'orderOn') { showOrder = e.target.checked; drawDie(); }
+  if (e.target.id === 'lensOn') { showLens = e.target.checked; try { localStorage.setItem('boxlib.lens', showLens ? '1' : '0'); } catch (er) { } drawDie(); }
+});
+// ---- change a measurement straight from the die line ----
+function editDim(c, i, el) {
+  const ch = dimChains(); if (!ch) return;
+  const m = ch[c].meta[i]; if (!m || !(m.param || m.mode)) return;
+  const box = $('dimEdit'), host = el.closest('.view2d').getBoundingClientRect(), r = el.getBoundingClientRect();
+  box.style.left = (r.left + r.width / 2 - host.left - 45) + 'px'; box.style.top = (r.top + r.height / 2 - host.top - 15) + 'px';
+  box.value = +m.len.toFixed(1); box.dataset.c = c; box.dataset.i = i; box.title = 'Changes ' + m.what;
+  box.style.display = 'block'; box.focus(); box.select();
+  $('dimHint').textContent = 'Changes: ' + m.what; $('dimHint').style.left = box.style.left; $('dimHint').style.top = (parseFloat(box.style.top) + 34) + 'px'; $('dimHint').style.display = 'block';
+}
+function closeDimEdit() { $('dimEdit').style.display = 'none'; $('dimHint').style.display = 'none'; }
+function applyDim(c, i, v) {
+  const ch = dimChains(); const m = ch && ch[c].meta[i]; if (!m || !(v > 0)) return;
+  if (!isImp(cur)) {
+    // solve for the setting that drives this strip; the design rebuilds both sides evenly
+    const d = STYLES[cur.style].params.find(x => x.key === m.param);
+    let val = cur.params[m.param];
+    for (let it = 0; it < 6; it++) {
+      const p = Object.assign({}, cur.params, { [m.param]: val });
+      const dd = builtinDie(dieline(STYLES[cur.style].build(p))), pts = brkPts(dd, c === 'x');
+      if (pts.length !== ch[c].pts.length) break;
+      const err = v - (pts[i + 1] - pts[i]); if (Math.abs(err) < 0.02) break;
+      val = Math.max(d.min, Math.min(d.max, val + err / m.deriv));
+    }
+    cur.params[m.param] = Math.round(val * 10) / 10;
+    renderEditor();
+  } else {
+    if (m.mode === 'const') {
+      // a strip that keeps its size: change it, and every strip of the same size in this direction (e.g. both tuck flaps)
+      cur.strips = cur.strips || { x: {}, y: {} };
+      const orig = dimInfo.chains[c].meta;
+      orig.forEach((mm, j) => { if (mm.mode === 'const' && Math.abs(mm.len - orig[i].len) < 0.3) cur.strips[c][j] = v; });
+    } else {
+      // a panel: change the box dimension along that axis – every panel of that size follows
+      const ax = m.axis, crease = dimInfo.inside[ax] + dimInfo.allow[ax];
+      const newCrease = crease * (m.mode === 'half' ? 2 * v : v) / (m.mode === 'half' ? 2 * m.len : m.len);
+      if (!cur.resize) cur.resize = dimInfo.orig.slice();
+      cur.resize[ax] = Math.max(5, newCrease - dimInfo.allow[ax]);
+    }
+  }
+  setDirty(); rebuild(false);
+}
+$('dimEdit').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const b = $('dimEdit'); closeDimEdit(); applyDim(b.dataset.c, +b.dataset.i, parseFloat(b.value)); }
+  else if (e.key === 'Escape') closeDimEdit();
+});
+$('dimEdit').addEventListener('blur', () => setTimeout(closeDimEdit, 100));
+$('die').addEventListener('click', e => {
+  if (dieDrag && dieDrag.moved) return;
+  const lbl = e.target.closest('.dimlbl');
+  if (lbl) { editDim(lbl.dataset.c, +lbl.dataset.i, lbl); return; }
+  const badge = e.target.closest('.ostep.edit');
+  if (badge) { editStepInline(badge.dataset.stepkey, badge); return; }
+  if (orderMode) {
+    const h = e.target.closest('[data-hinge]'); if (!h) return;
+    const k = h.dataset.hinge, together = e.shiftKey && orderMode.last > 0;
+    orderMode.steps[k] = together ? orderMode.last : orderMode.next;
+    orderMode.last = orderMode.steps[k]; orderMode.next = orderMode.last + 1;
+    $('orderNext').textContent = orderMode.next; drawDie(); return;
+  }
+  if (!foldInfo || !isImp(cur) || cur.p3d !== 'auto') return;
+  if (e.target.closest('[data-hinge]')) return;            // folds are changed with a double-click
+  const f = e.target.closest('[data-face]'); if (!f) return;
+  foldCfg().root = foldInfo.faces[+f.dataset.face].c;
+  setDirty(); rebuild(false);
+});
+// ---- set the fold order by clicking the folds one after another ----
+function startOrder() {
+  if (!foldLines().length) return toast('This box has no fold lines to order');
+  orderMode = { steps: {}, next: 1, last: 0 };
+  $('orderBar').style.display = 'flex'; $('orderNext').textContent = 1; drawDie();
+}
+function endOrder(save) {
+  if (save && orderMode) {
+    // folds not clicked follow afterwards, in their automatic order
+    const st = orderMode.steps, def = viewer.defaultSteps(), rest = foldLines().map(h => h.key).filter(k => !st[k]);
+    const groups = [...new Set(rest.map(k => def[k] || 1))].sort((x, y) => x - y);
+    let n = Math.max(0, ...Object.values(st));
+    for (const g of groups) { n++; for (const k of rest) if ((def[k] || 1) === g) st[k] = n; }
+    setSteps(st); setDirty(); orderMode = null; $('orderBar').style.display = 'none'; rebuild(false);
+    setFoldUI(0); animateTo(1, 4000);
+  } else { orderMode = null; $('orderBar').style.display = 'none'; drawDie(); }
+}
+$('orderDone').addEventListener('click', () => endOrder(true));
+$('orderCancel').addEventListener('click', () => endOrder(false));
+$('btnOrder').addEventListener('click', startOrder);
+$('btnOrderReset').addEventListener('click', () => { setSteps(null); setDirty(); rebuild(false); toast('Back to the automatic fold order'); });
+// ---- double-click a fold line to set its angle ----
+function editAngle(key, el, cx, cy) {
+  const h = foldLines().find(q => q.key === key); if (!h) return;
+  const host = $('die').closest('.view2d').getBoundingClientRect(), box = $('angEdit');
+  box.style.left = Math.min(host.width - 250, Math.max(8, cx - host.left - 120)) + 'px';
+  box.style.top = Math.min(host.height - 96, Math.max(8, cy - host.top + 12)) + 'px';
+  box.dataset.key = key;
+  $('angVal').value = +(+h.angle).toFixed(1);
+  $('stepVal').value = stepsNow()[key] || '';
+  box.style.display = 'block'; $('angVal').focus(); $('angVal').select();
+}
+function closeAngle() { $('angEdit').style.display = 'none'; }
+// type a step straight onto one fold's badge: only that fold changes, every other fold keeps its step
+function editStepInline(key, el) {
+  const box = $('stepEdit'), host = el.closest('.view2d').getBoundingClientRect(), r = el.getBoundingClientRect();
+  box.style.left = (r.left + r.width / 2 - host.left - 28) + 'px'; box.style.top = (r.top + r.height / 2 - host.top - 15) + 'px';
+  box.dataset.key = key; box.value = stepsNow()[key] || '';
+  box.style.display = 'block'; box.focus(); box.select();
+}
+function setOneStep(key, v) {
+  if (!(v >= 1)) return;
+  const st = Object.assign({}, stepsNow()); st[key] = Math.round(v);
+  setSteps(st); setDirty(); rebuild(false);
+}
+function applyStep() {
+  const key = $('angEdit').dataset.key, v = Math.round(parseFloat($('stepVal').value));
+  if (!(v >= 1)) return;
+  const st = Object.assign({}, stepsNow()); st[key] = v;
+  closeAngle(); setSteps(st); setDirty(); rebuild(false); showOrder = true; drawDie();
+}
+function applyAngle(v) {
+  const key = $('angEdit').dataset.key; closeAngle();
+  if (key.startsWith('p:')) {
+    const id = key.slice(2); cur.foldAngles = cur.foldAngles || {};
+    if (v == null) delete cur.foldAngles[id]; else cur.foldAngles[id] = v;
+  } else {
+    const cfg = foldCfg(); if (v == null) delete cfg.angles[key]; else cfg.angles[key] = v;
+  }
+  setDirty(); rebuild(false);
+}
+$('stepEdit').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const b = $('stepEdit'); b.style.display = 'none'; setOneStep(b.dataset.key, parseFloat(b.value)); }
+  else if (e.key === 'Escape') $('stepEdit').style.display = 'none';
+});
+$('stepEdit').addEventListener('blur', () => setTimeout(() => { $('stepEdit').style.display = 'none'; }, 100));
+$('stepVal').addEventListener('keydown', e => { if (e.key === 'Enter') applyStep(); else if (e.key === 'Escape') closeAngle(); });
+$('angVal').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const v = parseFloat($('angVal').value); if (isFinite(v)) applyAngle(Math.max(-180, Math.min(180, v))); }
+  else if (e.key === 'Escape') closeAngle();
+});
+$('angEdit').addEventListener('click', e => {
+  const b = e.target.closest('[data-ang]'); if (!b) return;
+  const a = b.dataset.ang;
+  if (a === 'ok') { const v = parseFloat($('angVal').value); if (isFinite(v)) applyAngle(Math.max(-180, Math.min(180, v))); }
+  else if (a === 'step') applyStep();
+  else if (a === 'default') applyAngle(null);
+  else if (a === 'all') {
+    closeAngle();
+    if (isImp(cur)) foldCfg().angles = {}; else cur.foldAngles = {};
+    setDirty(); rebuild(false);
+  } else applyAngle(+a);
+});
+document.addEventListener('mousedown', e => { if ($('angEdit').style.display === 'block' && !e.target.closest('#angEdit')) closeAngle(); });
+
+// ================= 3D viewer =================
+const viewer = (() => {
+  const canvas = $('c3d'), host = $('view3d');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }); }
+  catch (e) { $('nogl').style.display = 'grid'; canvas.style.display = 'none'; }
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 1, 50000);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9c8a74, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.radius = 4;
+  scene.add(sun, sun.target);
+  const fill = new THREE.DirectionalLight(0xfff2e0, 0.6); scene.add(fill);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  if (renderer) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); }
+
+  const wrap = new THREE.Group(), boxG = new THREE.Group();
+  wrap.add(boxG); scene.add(wrap);
+  const flatQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  let orientQ = new THREE.Quaternion();
+  let parts = [], cur = null, fold = 1, thick = 1, size = 300, sizeFlat = 600, hBuilt = 100, upright = 0, autoFrame = true;
+  const matIn = new THREE.MeshStandardMaterial({ side: THREE.FrontSide, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const matOut = new THREE.MeshStandardMaterial({ side: THREE.BackSide, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const matEdge = new THREE.LineBasicMaterial({ color: 0x3b2b1c, transparent: true, opacity: 0.45 });
+  // cut edges of the board: plain for folding carton, fluted for corrugated board
+  const fluteCanvas = document.createElement('canvas'); fluteCanvas.width = 128; fluteCanvas.height = 64;
+  const fluteTex = new THREE.CanvasTexture(fluteCanvas);
+  fluteTex.wrapS = fluteTex.wrapT = THREE.RepeatWrapping; fluteTex.colorSpace = THREE.SRGBColorSpace;
+  const matSide = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, map: fluteTex, side: THREE.DoubleSide });
+  const matHidden = new THREE.MeshBasicMaterial({ visible: false });
+  const matOutD = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.85, metalness: 0 });
+  const matInD = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });
+  // ---- wood: grain on the faces, plies / fibre on the cut edges ----
+  let woodLook = null;
+  const mkFace = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 512; const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; return { cv, tx }; };
+  const faceO = mkFace(), faceI = mkFace();
+  function rnd(seed) { let x = seed >>> 0 || 1; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  function paintGrain(F, col, look, seed) {
+    const c = F.cv.getContext('2d'), W = 512, H = 512, R = rnd(seed), base = new THREE.Color(col);
+    const hex = (k, mix) => '#' + base.clone().multiplyScalar(k).lerp(new THREE.Color(mix != null ? mix : 0), 0).getHexString();
+    c.fillStyle = '#' + base.getHexString(); c.fillRect(0, 0, W, H);
+    if (look === 'mdf') {
+      // pressed fibre: fine even speckle, no grain
+      const img = c.getImageData(0, 0, W, H), d = img.data;
+      for (let i = 0; i < d.length; i += 4) { const n = (R() - 0.5) * 22; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+      c.putImageData(img, 0, 0);
+    } else {
+      // long grain along x (tiles: whole waves across the width, lines repeated above/below)
+      const lines = look === 'solid' ? 46 : 70;
+      for (let k = 0; k < lines; k++) {
+        const y0 = R() * H, amp = 2 + R() * (look === 'solid' ? 14 : 6), ph = R() * 6.283, per = 1 + Math.floor(R() * 3), w = 0.6 + R() * (look === 'solid' ? 3.5 : 2);
+        const dark = R() < 0.6; c.strokeStyle = dark ? hex(0.8) : '#' + base.clone().lerp(new THREE.Color(0xffffff), 0.12).getHexString();
+        c.globalAlpha = 0.18 + R() * 0.3; c.lineWidth = w;
+        for (const dy of [-H, 0, H]) { c.beginPath(); for (let x = 0; x <= W; x += 8) { const y = y0 + dy + Math.sin(x / W * 6.283 * per + ph) * amp + Math.sin(x / W * 6.283 * 5 + ph * 2) * amp * 0.15; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+      }
+      if (look === 'solid') {   // a few cathedral flames
+        for (let k = 0; k < 3; k++) {
+          const cx = R() * W, cy = R() * H, a = 40 + R() * 80, b = 8 + R() * 16;
+          c.strokeStyle = hex(0.72); c.globalAlpha = 0.25; c.lineWidth = 1.5;
+          for (let r = 1; r <= 5; r++) for (const ox of [-W, 0, W]) { c.beginPath(); c.ellipse(cx + ox, cy, a * r / 5, b * r / 5, 0, 0, 6.283); c.stroke(); }
+        }
+      }
+      c.globalAlpha = 1;
+    }
+    F.tx.needsUpdate = true;
+  }
+  function paintFaces(colors) {
+    if (!woodLook) { for (const m of [matOut, matIn]) if (m.map) { m.map = null; m.needsUpdate = true; } matOut.roughness = 0.85; matIn.roughness = 0.9; return; }
+    paintGrain(faceO, colors.out, woodLook.look, 7); paintGrain(faceI, colors.in, woodLook.look, 31);
+    const rep = 1 / (woodLook.look === 'mdf' ? 120 : 260);
+    faceO.tx.repeat.set(rep, rep * 1.6); faceI.tx.repeat.set(rep, rep * 1.6);
+    matOut.map = faceO.tx; matIn.map = faceI.tx; matOut.color.set(0xffffff); matIn.color.set(0xffffff);
+    matOut.roughness = matIn.roughness = woodLook.look === 'mdf' ? 0.82 : 0.68;
+    matOut.needsUpdate = matIn.needsUpdate = true;
+  }
+  function paintWoodEdge(col) {
+    const c = fluteCanvas.getContext('2d'), W = 128, H = 64, R = rnd(11);
+    const base = new THREE.Color(col).multiplyScalar(woodLook.burn ? 0.62 : 0.92);
+    c.fillStyle = '#' + base.getHexString(); c.fillRect(0, 0, W, H);
+    if (woodLook.look === 'ply') {      // veneers: alternate long grain / end grain
+      const n = woodLook.plies, h = H / n;
+      for (let i = 0; i < n; i++) {
+        c.fillStyle = '#' + base.clone().multiplyScalar(i % 2 ? 0.8 : 1.06).getHexString(); c.fillRect(0, i * h, W, h);
+        c.fillStyle = 'rgba(40,25,10,.35)'; c.fillRect(0, i * h, W, 1);   // glue line
+      }
+    } else if (woodLook.look === 'solid') {
+      for (let k = 0; k < 40; k++) { c.fillStyle = `rgba(60,35,15,${0.08 + R() * 0.18})`; c.fillRect(R() * W, 0, 1 + R() * 2, H); }
+    } else {
+      for (let k = 0; k < 500; k++) { c.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '255,255,255'},${0.05 + R() * 0.08})`; c.fillRect(R() * W, R() * H, 1.5, 1.5); }
+    }
+    fluteTex.needsUpdate = true;
+  }
+  function paintEdge(col, fluted) {
+    if (woodLook) return paintWoodEdge(woodLook.edge || col);
+    const c = fluteCanvas.getContext('2d'), W = 128, H = 64;
+    const base = new THREE.Color(col), dark = base.clone().multiplyScalar(0.72), light = base.clone().lerp(new THREE.Color(0xffffff), 0.18);
+    c.fillStyle = '#' + dark.getHexString(); c.fillRect(0, 0, W, H);
+    if (fluted) {
+      c.fillStyle = '#' + light.getHexString(); c.fillRect(0, 0, W, 7); c.fillRect(0, H - 7, W, 7);   // liners
+      c.strokeStyle = '#' + base.getHexString(); c.lineWidth = 6; c.beginPath();
+      for (let x = 0; x <= W; x += 2) { const y = H / 2 + Math.sin(x / W * Math.PI * 2) * (H / 2 - 9); x ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
+    } else { c.fillStyle = '#' + light.getHexString(); c.fillRect(0, 0, W, H); }
+    fluteTex.needsUpdate = true;
+  }
+
+  // solid board panel: outside outline at z=0, inside outline at z=T (pulled in by T along V-groove edges)
+  function boardSolid(pan, T) {
+    let P = pan.poly.map(q => q.slice());
+    let A = 0; for (let i = 0; i < P.length; i++) { const u = P[i], v = P[(i + 1) % P.length]; A += u[0] * v[1] - v[0] * u[1]; }
+    if (A < 0) P.reverse();                      // counter-clockwise: inward normal is on the left
+    const n = P.length, vl = pan.vlines || [];
+    const isV = (p, q) => vl.some(([a, b]) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      const dist = r => Math.abs((r[0] - a[0]) * dy - (r[1] - a[1]) * dx) / L;
+      if (dist(p) > 0.3 || dist(q) > 0.3) return false;
+      const t = r => ((r[0] - a[0]) * dx + (r[1] - a[1]) * dy) / L;
+      const lo = Math.max(Math.min(t(p), t(q)), 0), hi = Math.min(Math.max(t(p), t(q)), L);
+      return hi - lo > 0.5 * Math.hypot(q[0] - p[0], q[1] - p[1]);
+    });
+    const off = P.map((p, i) => vl.length && isV(p, P[(i + 1) % n]) ? T : 0);
+    const jl = pan.jlines || [];
+    const onLines = (lines, p, q) => lines.some(([a, b]) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      const dist = r => Math.abs((r[0] - a[0]) * dy - (r[1] - a[1]) * dx) / L;
+      if (dist(p) > 0.3 || dist(q) > 0.3) return false;
+      const t = r => ((r[0] - a[0]) * dx + (r[1] - a[1]) * dy) / L;
+      const lo = Math.max(Math.min(t(p), t(q)), 0), hi = Math.min(Math.max(t(p), t(q)), L);
+      return hi - lo > 0.5 * Math.hypot(q[0] - p[0], q[1] - p[1]);
+    });
+    const joint = P.map((p, i) => jl.length > 0 && onLines(jl, p, P[(i + 1) % n]));
+    // inside outline: V-groove edges pulled in by T. Where a V-groove and a crease meet on one straight line the
+    // groove stops exactly at the meeting point: the inside outline steps there (qa = end of one edge, qb = start of the next).
+    const qa = P.map(p => p.slice()), qb = P.map(p => p.slice());
+    if (off.some(d => d > 0)) {
+      const line = i => { const p = P[i], q = P[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L; return { p: [p[0] + nx * off[i], p[1] + ny * off[i]], d: [dx / L, dy / L], nx, ny }; };
+      for (let i = 0; i < n; i++) {
+        const p = P[i], l1 = line((i - 1 + n) % n), l2 = line(i), den = l1.d[0] * l2.d[1] - l1.d[1] * l2.d[0];
+        if (Math.abs(den) < 1e-6) {   // straight continuation: each edge keeps its own offset → sudden step
+          const o1 = off[(i - 1 + n) % n], o2 = off[i];
+          qa[i] = [p[0] + l1.nx * o1, p[1] + l1.ny * o1]; qb[i] = [p[0] + l2.nx * o2, p[1] + l2.ny * o2];
+        } else {
+          const t = ((l2.p[0] - l1.p[0]) * l2.d[1] - (l2.p[1] - l1.p[1]) * l2.d[0]) / den;
+          qa[i] = qb[i] = [l1.p[0] + l1.d[0] * t, l1.p[1] + l1.d[1] * t];
+        }
+      }
+      // panel too narrow for the groove: fall back to square edges
+      const tp = []; for (let i = 0; i < n; i++) { tp.push(qa[i]); if (qb[i][0] !== qa[i][0] || qb[i][1] !== qa[i][1]) tp.push(qb[i]); }
+      let A2 = 0; for (let i = 0; i < tp.length; i++) { const u = tp[i], v = tp[(i + 1) % tp.length]; A2 += u[0] * v[1] - v[0] * u[1]; }
+      if (A2 <= 0) for (let i = 0; i < n; i++) { qa[i] = P[i].slice(); qb[i] = P[i].slice(); }
+    }
+    const same = (u, v) => Math.abs(u[0] - v[0]) < 1e-9 && Math.abs(u[1] - v[1]) < 1e-9;
+    const Q = []; for (let i = 0; i < n; i++) { Q.push(qa[i]); if (!same(qa[i], qb[i])) Q.push(qb[i]); }
+    const pos = [], uv = [];
+    const quad = (a0, a1, b1, b0, u0, u1) => {   // a = outside (z=0), b = inside (z=T)
+      pos.push(a0[0], a0[1], 0, a1[0], a1[1], 0, b1[0], b1[1], T, a0[0], a0[1], 0, b1[0], b1[1], T, b0[0], b0[1], T);
+      uv.push(u0, 0, u1, 0, u1, 1 * T, u0, 0, u1, 1 * T, u0, 1 * T);
+    };
+    const sideQuads = [], steps = [], botEdges = [], topEdges = [];
+    let u = 0;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, len = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]);
+      if (!joint[i]) { quad(P[i], P[j], qa[j], qb[i], u, u + len); sideQuads.push([P[i], P[j], qa[j], qb[i]]); botEdges.push([P[i], P[j]]); topEdges.push([qb[i], qa[j]]); }
+      u += len;
+    }
+    for (let i = 0; i < n; i++) if (!same(qa[i], qb[i])) {   // end wall of a groove where it meets a crease
+      pos.push(P[i][0], P[i][1], 0, qb[i][0], qb[i][1], T, qa[i][0], qa[i][1], T); uv.push(0, 0, T, T, 0, T);
+      steps.push([P[i], qb[i], qa[i]]); topEdges.push([qa[i], qb[i]]);
+    }
+    for (const h of pan.holes || []) for (let i = 0; i < h.length; i++) { const j = (i + 1) % h.length, len = Math.hypot(h[j][0] - h[i][0], h[j][1] - h[i][1]); quad(h[i], h[j], h[j], h[i], u, u + len); u += len; }
+    const sides = new THREE.BufferGeometry();
+    sides.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    sides.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    sides.computeVertexNormals();
+    const topShape = new THREE.Shape(Q.map(([x, y]) => new THREE.Vector2(x, y)));
+    if (pan.holes) for (const h of pan.holes) topShape.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+    return { top: Q, bottom: P, topShape, sides, sideQuads, steps, botEdges, topEdges };
+  }
+  // orbit camera
+  const orbit = { theta: -0.7, phi: 1.05, r: 1000, target: new THREE.Vector3() };
+  function updateCam() {
+    orbit.phi = Math.max(0.08, Math.min(Math.PI / 2 - 0.02, orbit.phi));
+    const { theta, phi, r, target } = orbit;
+    camera.position.set(target.x + r * Math.sin(phi) * Math.sin(theta), target.y + r * Math.cos(phi), target.z + r * Math.sin(phi) * Math.cos(theta));
+    camera.lookAt(target); dirtyR = true;
+  }
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.pan) {
+      const k = orbit.r * 0.0016;
+      const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+      orbit.target.addScaledVector(right, -dx * k).addScaledVector(up, dy * k); autoFrame = false;
+    } else { orbit.theta -= dx * 0.008; orbit.phi -= dy * 0.008; }
+    updateCam();
+  });
+  canvas.addEventListener('pointerup', () => drag = null);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => { e.preventDefault(); orbit.r *= Math.exp(e.deltaY * 0.0012); orbit.r = Math.max(size * 0.3, Math.min(sizeFlat * 12, orbit.r)); autoFrame = false; updateCam(); }, { passive: false });
+
+  function resetView() {
+    orbit.theta = -0.7; orbit.phi = 1.0; autoFrame = true; frame(fold);
+  }
+
+  function setModel(m, colors, T, refit) {
+    for (const p of parts) { boxG.remove(p.g); p.geo.dispose(); p.lgeo.dispose(); p.sgeo.dispose(); p.igeo.dispose(); }
+    for (const bd of bends) bd.geo.dispose();
+    bends = [];
+    parts = []; cur = m; thick = T; upright = m.upright; cur.steps = m.steps || null;
+    orientQ = m.orientQ ? new THREE.Quaternion().fromArray(m.orientQ) : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (m.upright || 0) * Math.PI / 180);
+    const fluted = T >= 1;
+    woodLook = m.wood ? Object.assign({}, m.wood, { edge: colors.edge }) : null;
+    // flute pitch ≈ 2.2 × board thickness; texture v spans the board thickness
+    fluteTex.repeat.set(woodLook ? 1 / 40 : 1 / Math.max(1, T * 2.2), 1 / T);
+    paintEdge(colors.in, fluted);
+    paintFaces(colors);
+    // crease lines touching each panel (the board is continuous there: no cut edge, no outline)
+    const byId0 = new Map(m.panels.map(p => [p.id, p]));
+    for (const p of m.panels) p.jlines = [];
+    for (const p of m.panels) {
+      if (p.jsegs) { p.jlines.push(...p.jsegs); continue; }      // imported: crease pieces of every fold on this panel
+      if (p.parent && p.hinge && !p.hingeV) { p.jlines.push(p.hinge); const pa = byId0.get(p.parent); if (pa) pa.jlines.push(p.hinge); }
+    }
+    for (const pan of m.panels) {
+      const shape = new THREE.Shape(pan.poly.map(([x, y]) => new THREE.Vector2(x, y)));
+      if (pan.holes) for (const h of pan.holes) shape.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+      // the board: outside face on the fold plane (z = 0), inside face at z = T, cut edges between.
+      // Edges on a V-groove are bevelled at 45° (the groove is cut from the inside, the outer liner is the hinge).
+      const solid = boardSolid(pan, T);
+      const geo = new THREE.ShapeGeometry(shape), igeo = new THREE.ShapeGeometry(solid.topShape), sgeo = solid.sides;
+      const g = new THREE.Group(); g.matrixAutoUpdate = false;
+      const a = new THREE.Mesh(igeo, matIn), b = new THREE.Mesh(geo, matOut), sides = new THREE.Mesh(sgeo, matSide);
+      a.position.z = T;
+      a.castShadow = b.castShadow = sides.castShadow = true;
+      const lgeo = new THREE.BufferGeometry().setFromPoints([
+        ...solid.botEdges.flatMap(([p, q]) => [new THREE.Vector3(p[0], p[1], 0), new THREE.Vector3(q[0], q[1], 0)]),
+        ...solid.topEdges.flatMap(([p, q]) => [new THREE.Vector3(p[0], p[1], T), new THREE.Vector3(q[0], q[1], T)])]);
+      const e0 = new THREE.LineSegments(lgeo, matEdge);
+      g.add(a, b, sides, e0);
+      if (pan.holes) for (const h of pan.holes) g.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(h.map(([x, y]) => new THREE.Vector3(x, y, 0))), matEdge));
+      boxG.add(g);
+      parts.push({ pan, g, geo, lgeo, sgeo, igeo });
+    }
+    // overall size taken from the assembled box
+    setColors(colors);
+    const keepOpen = openness; openness = 0;
+    setupLinks();
+    apply(1);
+    const bb = new THREE.Box3().setFromObject(boxG), v = bb.getSize(new THREE.Vector3());
+    size = Math.max(v.x, v.y, v.z, 30); hBuilt = v.y;
+    ground.scale.set(size * 40, size * 40, 1);
+    const s = sun.shadow.camera; const R = size * 2.5;
+    s.left = -R; s.right = R; s.top = R; s.bottom = -R; s.near = 1; s.far = size * 12; s.updateProjectionMatrix();
+    sun.position.set(size * 1.4, size * 3, size * 1.8); fill.position.set(-size * 2, size, -size);
+    apply(0);
+    const vf = new THREE.Box3().setFromObject(boxG).getSize(new THREE.Vector3());
+    sizeFlat = Math.max(vf.x, vf.y, vf.z, size);
+    camera.near = Math.max(0.5, size * 0.08); camera.far = sizeFlat * 25; camera.updateProjectionMatrix();
+    openness = hasLid ? keepOpen : 0;
+    apply(fold);
+    if (refit) resetView(); else if (autoFrame) frame(fold);
+    dirtyR = true;
+  }
+  function setColors(c) {
+    matOut.color.set(c.out); matIn.color.set(c.in); matOutD.color.set(c.out); matInD.color.set(c.in);
+    if (woodLook) woodLook.edge = c.edge;
+    paintEdge(c.in, thick >= 1); paintFaces(c); dirtyR = true;
+  }
+
+  const prog = (t, st) => Math.max(0, Math.min(1, (t - st[0]) / (st[1] - st[0] || 1)));
+  // ---- folding links: each panel hangs off its parent on a hinge; the tree is re-rooted at the box
+  // bottom so the sheet starts flat on the table and only folds (the box itself never turns) ----
+  let links = new Map(), constQ = new THREE.Quaternion(), hasLid = false, defStages = new Map();
+  let bends = [];
+  let hingeAtSurface = false;
+  let openness = 0;             // 0 = closed, 1 = top flaps / lid folded back open
+  const OPEN_ANGLE = -20;       // open flaps lean slightly outwards
+  const effAngle = L => L.open ? L.angle + (OPEN_ANGLE - L.angle) * openness : L.angle;   // FBX export: rigid panels hinged on the outer face (closed corners, no bends)
+  const BN = 12;   // segments around a bend
+  function makeBend(L, hostId) {
+    // 4 strips of (BN+1) × 2 vertices: outer face, inner face, and the two cut ends
+    const geo = new THREE.BufferGeometry(), nv = 4 * (BN + 1) * 2;
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nv * 3), 3));
+    const uv = [];
+    for (let s = 0; s < 4; s++) for (let i = 0; i <= BN; i++) uv.push(i / BN * thick * 2, 0, i / BN * thick * 2, s < 2 ? 1 : thick);
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const idx = [];
+    for (let s = 0; s < 4; s++) { const o = s * (BN + 1) * 2; for (let i = 0; i < BN; i++) { const a = o + i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, c, b, b, c, d); } geo.addGroup(s * BN * 6, BN * 6, s === 0 ? 0 : s === 1 ? 1 : 2); }
+    geo.setIndex(idx);
+    const mesh = new THREE.Mesh(geo, [matOutD, matInD, matSide]);
+    mesh.castShadow = true;
+    const host = parts.find(p => p.pan.id === hostId);
+    if (host) host.g.add(mesh);
+    bends.push({ L, geo, mesh });
+  }
+  function updateBends(t) {
+    const v = new THREE.Vector3(), q = new THREE.Quaternion();
+    for (const bd of bends) {
+      const L = bd.L, k = prog(t, L.stage), th = effAngle(L) * Math.PI / 180 * k, ell = L.layer * thick * 1.01 * Math.min(1, k * 3);
+      const pos = bd.geo.attributes.position.array, zc = thick / 2;
+      const ax = L.axis, A = L.a, B = L.b;
+      // strips: 0 outer face (radius −T/2 → −T/2+ℓ), 1 inner face (+T/2 → +T/2+ℓ); 2 and 3: the cut ends at a and b
+      let w = 0;
+      const put = (end, f, r) => {
+        q.setFromAxisAngle(ax, th * f); v.set(0, 0, r).applyQuaternion(q);
+        const e = end ? B : A;
+        pos[w++] = e[0] + v.x; pos[w++] = e[1] + v.y; pos[w++] = zc + v.z;
+      };
+      for (let i = 0; i <= BN; i++) { const f = i / BN; put(0, f, -zc + ell * f); put(1, f, -zc + ell * f); }
+      for (let i = 0; i <= BN; i++) { const f = i / BN; put(1, f, zc + ell * f); put(0, f, zc + ell * f); }
+      for (let i = 0; i <= BN; i++) { const f = i / BN; put(0, f, zc + ell * f); put(0, f, -zc + ell * f); }
+      for (let i = 0; i <= BN; i++) { const f = i / BN; put(1, f, -zc + ell * f); put(1, f, zc + ell * f); }
+      bd.geo.attributes.position.needsUpdate = true;
+      bd.geo.computeVertexNormals(); bd.geo.computeBoundingSphere();
+      bd.mesh.visible = Math.abs(th) > 1e-3;
+    }
+  }
+  function linkOf(pan) {
+    let [a, b] = pan.hinge;
+    // orient hinge so the panel lies to its left → positive angle folds toward the inside (+z)
+    const cx = pan.poly.reduce((s, q) => s + q[0], 0) / pan.poly.length, cy = pan.poly.reduce((s, q) => s + q[1], 0) / pan.poly.length;
+    if ((b[0] - a[0]) * (cy - a[1]) - (b[1] - a[1]) * (cx - a[0]) < 0) [a, b] = [b, a];
+    return { parent: pan.parent, a, b, axis: new THREE.Vector3(b[0] - a[0], b[1] - a[1], 0).normalize(), angle: pan.angle, stage: pan.stage, layer: pan.layer || 0, rev: false, vcut: !!pan.hingeV, child: pan.id, key: pan.hingeKey || ('p:' + pan.id) };
+  }
+  function localM(L, k) {
+    // a crease bends around the middle of the board; a V-groove hinges on the outer liner
+    const zc = L.vcut || hingeAtSurface ? 0 : thick / 2;
+    const M = new THREE.Matrix4().makeTranslation(L.a[0], L.a[1], zc)
+      .multiply(new THREE.Matrix4().makeRotationAxis(L.axis, effAngle(L) * Math.PI / 180 * k))
+      .multiply(new THREE.Matrix4().makeTranslation(-L.a[0], -L.a[1], -zc + L.layer * thick * 1.01 * Math.min(1, k * 3)));
+    return L.rev ? M.invert() : M;
+  }
+  function computeMats(t, lk) {
+    const byId = new Map(cur.panels.map(p => [p.id, p])), mats = new Map();
+    const get = id => {
+      if (mats.has(id)) return mats.get(id);
+      const L = lk.get(id), pan = byId.get(id);
+      let M;
+      if (!L) {
+        M = new THREE.Matrix4();
+        if (pan.assemble && pan.assemble.final) {
+          // separate part (wooden boxes): moves from its place on the sheet to its place in the box
+          const A = pan.assemble, k0 = prog(t, A.stage) * (A.lid && !A.openShift ? 1 - openness : 1), k = k0 * k0 * (3 - 2 * k0);
+          const F = new THREE.Matrix4().fromArray(A.final), c0 = new THREE.Vector3(A.center[0], A.center[1], 0), c1 = c0.clone().applyMatrix4(F);
+          const q = new THREE.Quaternion().setFromRotationMatrix(F), qk = new THREE.Quaternion().slerp(q, k);
+          const lift = Math.sin(k * Math.PI) * size * 0.35;
+          M.makeTranslation(c0.x + (c1.x - c0.x) * k, c0.y + (c1.y - c0.y) * k, c0.z + (c1.z - c0.z) * k + lift)
+            .multiply(new THREE.Matrix4().makeRotationFromQuaternion(qk))
+            .multiply(new THREE.Matrix4().makeTranslation(-c0.x, -c0.y, -c0.z));
+          // open: a lift-off lid is lifted and set down beside the box
+          if (A.openShift && A.lid && openness > 0) {
+            const o = openness * k, S = A.openShift;
+            M.premultiply(new THREE.Matrix4().makeTranslation(S[0] * o, S[1] * o, S[2] * o + Math.sin(o * Math.PI) * size * 0.3));
+          }
+        } else if (pan.assemble) {
+          const A = pan.assemble, k = prog(t, A.stage) * (1 - openness);   // open: the lid stays beside the tray
+          const pos = new THREE.Vector3(A.from[0] + (A.to[0] - A.from[0]) * k, A.from[1] + (A.to[1] - A.from[1]) * k, A.z * Math.min(1, k * 1.6) + Math.sin(k * Math.PI) * size * 0.25);
+          M.makeTranslation(pos.x, pos.y, pos.z)
+            .multiply(new THREE.Matrix4().makeRotationX(Math.PI * k))
+            .multiply(new THREE.Matrix4().makeTranslation(-A.from[0], -A.from[1], 0));
+        }
+      } else M = get(L.parent).clone().multiply(localM(L, prog(t, L.stage)));
+      mats.set(id, M); return M;
+    };
+    for (const p of cur.panels) get(p.id);
+    return mats;
+  }
+  function setupLinks() {
+    const lk = new Map();
+    for (const p of cur.panels) if (p.parent) lk.set(p.id, linkOf(p));
+    // find the bottom panel of the assembled box: lying flat, inside facing up, lowest
+    const mats = computeMats(1, lk), up = new THREE.Vector3(), pos = new THREE.Vector3();
+    let best = null, bestY = Infinity, bestA = 0;
+    const rootOf = id => { let r = id; while (lk.get(r)) r = lk.get(r).parent; return r; };
+    const mainRoot = cur.panels.find(p => !p.parent && !p.assemble);
+    for (const p of cur.panels) {
+      if (!mainRoot || rootOf(p.id) !== mainRoot.id) continue;
+      const W = new THREE.Matrix4().makeRotationFromQuaternion(orientQ).multiply(mats.get(p.id));
+      up.set(0, 0, 1).transformDirection(W);
+      if (up.y < 0.97) continue;
+      pos.set(p.poly[0][0], p.poly[0][1], 0).applyMatrix4(W);
+      let A = 0; for (let i = 0; i < p.poly.length; i++) { const u = p.poly[i], v = p.poly[(i + 1) % p.poly.length]; A += u[0] * v[1] - v[0] * u[1]; }
+      A = Math.abs(A) / 2;
+      if (pos.y < bestY - 1 || (Math.abs(pos.y - bestY) <= 1 && A > bestA)) { best = p.id; bestY = pos.y; bestA = A; }
+    }
+    if (best && best !== mainRoot.id) {
+      // re-root: reverse every hinge on the path from the new root to the old one
+      const firstStage = [0, Math.min(...cur.panels.filter(p => p.stage).map(p => p.stage[1]))];
+      const path = [best]; while (lk.get(path[path.length - 1])) path.push(lk.get(path[path.length - 1]).parent);
+      const old = path.map(id => lk.get(id));
+      lk.delete(best);
+      for (let i = 0; i + 1 < path.length; i++) {
+        const L = old[i];
+        lk.set(path[i + 1], Object.assign({}, L, { parent: path[i], rev: !L.rev, stage: firstStage }));
+      }
+      // the other bottom panels (and whatever hangs off them) close while the walls rise,
+      // so nothing hangs below the table half way through
+      const W0 = new THREE.Matrix4().makeRotationFromQuaternion(orientQ);
+      const yOf = id => { const p = cur.panels.find(q => q.id === id); return pos.set(p.poly[0][0], p.poly[0][1], 0).applyMatrix4(W0.clone().multiply(mats.get(id))).y; };
+      const isBottom = id => { up.set(0, 0, 1).transformDirection(W0.clone().multiply(mats.get(id))); return up.y > 0.97 && Math.abs(yOf(id) - bestY) < Math.max(3, thick * 3); };
+      const kids = new Map(); for (const [id, L] of lk) { if (!kids.has(L.parent)) kids.set(L.parent, []); kids.get(L.parent).push(id); }
+      const early = new Set(), mark = id => { if (early.has(id)) return; early.add(id); for (const k of kids.get(id) || []) mark(k); };
+      for (const [id, L] of lk) if (!L.rev && (isBottom(id) || L.parent === best)) mark(id);
+      for (const id of early) { const L = lk.get(id); if (L && !L.rev && L.stage) L.stage = [0.05 + L.stage[0] * 0.4, 0.05 + L.stage[1] * 0.4]; }
+    }
+    for (const [id, L] of lk) if (!L.vcut) makeBend(L, L.rev ? id : L.parent);
+
+    const rootM = best ? mats.get(best) : new THREE.Matrix4();
+    constQ = orientQ.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(rootM));
+    // remember the automatic timing of every fold, then apply the user's fold order (same step = fold together)
+    defStages = new Map(); for (const L of lk.values()) defStages.set(L.key, L.stage ? L.stage.slice() : [0, 1]);
+    const steps = cur.steps;
+    if (steps && Object.keys(steps).length) {
+      const S = Math.max(1, ...Object.values(steps));
+      for (const L of lk.values()) { const st = steps[L.key]; if (st > 0) L.stage = [(st - 1) / S, st / S]; }
+    }
+    // top closure (flaps / lid): on the top face of the closed box with the inside facing down → these hinges open.
+    // A panel that carries a full-height wall with it (e.g. the top of a sleeve) is part of the box, not a lid.
+    {
+      const W1 = new THREE.Matrix4().makeRotationFromQuaternion(constQ), mats1 = computeMats(1, lk), top = new Set();
+      let yMax = -Infinity, yMin = Infinity; const ext = new Map();
+      for (const p of cur.panels) {
+        const M = W1.clone().multiply(mats1.get(p.id)); let lo = Infinity, hi = -Infinity;
+        for (const q of p.poly) { const yy = pos.set(q[0], q[1], 0).applyMatrix4(M).y; lo = Math.min(lo, yy); hi = Math.max(hi, yy); }
+        ext.set(p.id, [lo, hi]); yMax = Math.max(yMax, hi); yMin = Math.min(yMin, lo);
+      }
+      const Hbox = yMax - yMin;
+      for (const p of cur.panels) {
+        const M = W1.clone().multiply(mats1.get(p.id)); up.set(0, 0, 1).transformDirection(M);
+        if (up.y < -0.97 && ext.get(p.id)[1] > yMax - Math.max(4 * thick, Hbox * 0.06)) top.add(p.id);
+      }
+      const kids = new Map(); for (const [id, L] of lk) { if (!kids.has(L.parent)) kids.set(L.parent, []); kids.get(L.parent).push(id); }
+      const carriesWall = id => (kids.get(id) || []).some(k => { const [lo, hi] = ext.get(k); return hi - lo > Hbox * 0.9 || carriesWall(k); });
+      for (const [id, L] of lk) L.open = top.has(id) && !top.has(L.parent) && !carriesWall(id);
+      hasLid = [...lk.values()].some(L => L.open) || cur.panels.some(p => p.assemble && (p.assemble.lid || p.assemble.from));
+    }
+    links = lk;
+  }
+  function apply(t) {
+    const mats = computeMats(t, links);
+    for (const p of parts) { p.g.matrix.copy(mats.get(p.pan.id)); p.g.matrixWorldNeedsUpdate = true; }
+    updateBends(t);
+    boxG.quaternion.copy(constQ);
+    wrap.position.set(0, 0, 0); wrap.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(boxG);
+    const c = bb.getCenter(new THREE.Vector3());
+    wrap.position.set(-c.x, -bb.min.y + 0.2, -c.z);
+    dirtyR = true;
+  }
+  // while the user hasn't zoomed/panned, keep the whole sheet or box in view as it folds
+  function frame(t) {
+    const e = t * t * (3 - 2 * t);
+    orbit.r = sizeFlat * 1.55 + (size * 2.9 - sizeFlat * 1.55) * e;
+    orbit.target.set(0, hBuilt * 0.45 * e, 0); updateCam();
+  }
+  function setFold(t) { fold = t; if (cur) { apply(t); if (autoFrame) frame(t); } }
+
+  let dirtyR = true;
+  function resize() {
+    if (!renderer) return;
+    const w = host.clientWidth, h = host.clientHeight;
+    if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+      renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); dirtyR = true;
+    }
+  }
+  function loop() { resize(); if (dirtyR && renderer) { renderer.render(scene, camera); dirtyR = false; } requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+
+  // render a still image (assembled, standard view) e.g. for thumbnails
+  function snapshot(w, h, assembled = true) {
+    if (!renderer) return null;
+    const saved = { fold, theta: orbit.theta, phi: orbit.phi, r: orbit.r, t: orbit.target.clone() };
+    const savedAuto = autoFrame, savedOpen = openness;
+    if (assembled) { fold = 1; openness = 0; apply(1); }
+    resetView();
+    const oldSize = renderer.getSize(new THREE.Vector2()), oldPR = renderer.getPixelRatio();
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    const out = document.createElement('canvas'); out.width = w; out.height = h;
+    const ctx = out.getContext('2d');
+    const grd = ctx.createRadialGradient(w / 2, h * 0.35, 0, w / 2, h * 0.35, w * 0.7);
+    grd.addColorStop(0, '#ffffff'); grd.addColorStop(1, '#ebe4d9');
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
+    renderer.setPixelRatio(oldPR); renderer.setSize(oldSize.x, oldSize.y, false); camera.aspect = oldSize.x / oldSize.y; camera.updateProjectionMatrix();
+    openness = savedOpen;
+    Object.assign(orbit, { theta: saved.theta, phi: saved.phi, r: saved.r }); orbit.target.copy(saved.t); updateCam();
+    fold = saved.fold; autoFrame = savedAuto; apply(saved.fold); dirtyR = true;
+    return out;
+  }
+  function currentPNG() {
+    if (!renderer) return null;
+    renderer.render(scene, camera);
+    return canvas.toDataURL('image/png');
+  }
+  // ---- FBX export: every panel is a rigid part in a hierarchy that follows the folds; one key per frame ----
+  function panelMesh(pan, piv) {
+    const T = thick, solid = boardSolid(pan, T);   // like the preview: no cut faces where the board bends round a crease
+    const P = solid.bottom, Q = solid.top, holes = pan.holes || [];
+    const verts = [], polys = [], mats = [];
+    const add = (x, y, z) => { verts.push(x - piv[0], y - piv[1], z - piv[2]); return verts.length / 3 - 1; };
+    const V2 = a => a.map(([x, y]) => new THREE.Vector2(x, y));
+    const ccw = a => { let s = 0; for (let i = 0; i < a.length; i++) { const u = a[i], v = a[(i + 1) % a.length]; s += u[0] * v[1] - v[0] * u[1]; } return s > 0; };
+    const hl = holes.map(h => ccw(h) ? h.slice().reverse() : h);   // holes clockwise
+    for (const [loop, z, m] of [[P, 0, 0], [Q, T, 1]]) {
+      const all = loop.concat(...hl), tris = THREE.ShapeUtils.triangulateShape(V2(loop), hl.map(V2));
+      const base = all.map(([x, y]) => add(x, y, z));
+      for (const t of tris) { polys.push(z === 0 ? [base[t[0]], base[t[2]], base[t[1]]] : [base[t[0]], base[t[1]], base[t[2]]]); mats.push(m); }
+    }
+    for (const [p0, p1, q1, q0] of solid.sideQuads) { polys.push([add(p0[0], p0[1], 0), add(p1[0], p1[1], 0), add(q1[0], q1[1], T), add(q0[0], q0[1], T)]); mats.push(2); }
+    for (const [p0, q1, q0] of solid.steps) { polys.push([add(p0[0], p0[1], 0), add(q1[0], q1[1], T), add(q0[0], q0[1], T)]); mats.push(2); }
+    for (const h of hl) for (let i = 0; i < h.length; i++) { const j = (i + 1) % h.length; polys.push([add(h[i][0], h[i][1], 0), add(h[j][0], h[j][1], 0), add(h[j][0], h[j][1], T), add(h[i][0], h[i][1], T)]); mats.push(2); }
+    return withNormals({ verts, polys, mats });
+  }
+  // per polygon-vertex normals: flat for every face unless a smooth normal is given
+  function withNormals(m, smooth) {
+    const V = i => new THREE.Vector3(m.verts[i * 3], m.verts[i * 3 + 1], m.verts[i * 3 + 2]), out = [];
+    m.polys.forEach((poly, pi) => {
+      const nrm = new THREE.Vector3();
+      for (let i = 0; i < poly.length; i++) { const a = V(poly[i]), b = V(poly[(i + 1) % poly.length]); nrm.x += (a.y - b.y) * (a.z + b.z); nrm.y += (a.z - b.z) * (a.x + b.x); nrm.z += (a.x - b.x) * (a.y + b.y); }
+      nrm.normalize();
+      poly.forEach(vi => { const sn = smooth && smooth.get(pi + ':' + vi); const n = sn || nrm; out.push(n.x, n.y, n.z); });
+    });
+    m.normals = out; return m;
+  }
+  function eulerKeep(prev, e) {
+    let best = e, bd = Infinity;
+    for (const c of [e, [e[0] + 180, 180 - e[1], e[2] + 180]]) {
+      const cc = prev ? c.map((v, i) => v + 360 * Math.round((prev[i] - v) / 360)) : c;
+      const d = prev ? cc.reduce((t, v, i) => t + Math.abs(v - prev[i]), 0) : 0;
+      if (d < bd) { bd = d; best = cc; }
+    }
+    return best;
+  }
+  function fbxScene(colors, fps = 30, seconds = 4) {
+    if (!cur || !parts.length) return null;
+    const nF = Math.round(fps * seconds) + 1, keep = fold;
+    // creases bend around the middle of the board (half the thickness inside, half outside), like the preview
+    const byId = new Map(cur.panels.map(p => [p.id, p]));
+    // pivot of every panel: on its fold line (roots: their centre)
+    const piv = new Map();
+    for (const p of cur.panels) {
+      const L = links.get(p.id);
+      if (L) piv.set(p.id, [L.a[0], L.a[1], 0]);
+      else piv.set(p.id, [p.poly.reduce((s, q) => s + q[0], 0) / p.poly.length, p.poly.reduce((s, q) => s + q[1], 0) / p.poly.length, 0]);
+    }
+    // parents before children
+    const order = [], seen = new Set();
+    const visit = id => { if (seen.has(id)) return; const L = links.get(id); if (L) visit(L.parent); seen.add(id); order.push(id); };
+    for (const p of cur.panels) visit(p.id);
+    const models = [{ name: 'Box', parent: -1, keys: [] }], index = new Map();
+    for (const id of order) {
+      const L = links.get(id);
+      index.set(id, models.length);
+      models.push({ name: 'Panel_' + id, parent: L ? index.get(L.parent) : 0, mesh: panelMesh(byId.get(id), piv.get(id)), keys: [] });
+    }
+    // the bend at each crease: thin rigid slices fanned round the crease line, each turning a share of the fold
+    const SL = 12, slices = [];
+    for (const [id, L] of links) {
+      if (L.vcut) continue;
+      const host = L.rev ? id : L.parent, ang = effAngle(L);
+      if (Math.abs(ang) < 0.5) continue;
+      const len = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), half = (Math.abs(ang) / SL / 2 + 0.4) * Math.PI / 180;
+      const u = L.axis, qd = new THREE.Quaternion(), v = new THREE.Vector3();
+      // stacked flaps fold round a slightly larger radius: the radius grows smoothly from one slice to the next (baked into the slices)
+      const ellF = L.layer * thick * 1.01, sgn = Math.sign(ang) || 1, thT = Math.abs(ang) * Math.PI / 180;
+      for (let j = 0; j < SL; j++) {
+        const f = (j + 0.5) / SL, verts = [], polys = [], mats = [];
+        // slice geometry in its own frame: x along the crease line, turning about x
+        const pt = (s, psi, r) => { const R = (r || 0) + ellF * Math.min(1, Math.max(0, f + psi * sgn / thT)); verts.push(s, -R * Math.sin(psi), R * Math.cos(psi)); return verts.length / 3 - 1; };
+        // two thin triangular prisms through the crease line: the outer half (r < 0) and the inner half (r > 0)
+        const smooth = new Map();
+        const radial = (psi, r) => new THREE.Vector3(0, -Math.sign(r) * Math.sin(psi), Math.sign(r) * Math.cos(psi));
+        for (const [r, faceMat] of [[-thick / 2, 0], [thick / 2, 1]]) {
+          const o0 = pt(0, 0, 0), a0 = pt(0, -half, r), b0 = pt(0, half, r), o1 = pt(len, 0, 0), a1 = pt(len, -half, r), b1 = pt(len, half, r);
+          const arc = polys.length + 2;
+          polys.push([o0, b0, a0], [o1, a1, b1], [a0, b0, b1, a1], [o0, a0, a1, o1], [o0, o1, b1, b0]); mats.push(2, 2, faceMat, faceMat, faceMat);
+          for (const [vi, psi] of [[a0, -half], [a1, -half], [b0, half], [b1, half]]) smooth.set(arc + ':' + vi, radial(psi, r));
+        }
+        const mi = models.length;
+        models.push({ name: 'Bend_' + id + '_' + j, parent: index.get(host), mesh: withNormals({ verts, polys, mats }, smooth), keys: [] });
+        slices.push({ mi, L, f, host });
+      }
+    }
+    const T4 = (v, s = 1) => new THREE.Matrix4().makeTranslation(v[0] * s, v[1] * s, v[2] * s);
+    const pos = new THREE.Vector3(), qt = new THREE.Quaternion(), sc = new THREE.Vector3(), eu = new THREE.Euler();
+    const deg = r => r * 180 / Math.PI;
+    for (let f = 0; f < nF; f++) {
+      const t = f / (nF - 1);
+      apply(t);
+      const mats = computeMats(t, links);
+      eu.setFromQuaternion(constQ, 'ZYX');
+      const r0 = [deg(eu.x), deg(eu.y), deg(eu.z)], k0 = models[0].keys;
+      k0.push({ t: wrap.position.toArray(), r: eulerKeep(k0.length ? k0[k0.length - 1].r : null, r0) });
+      for (const id of order) {
+        const L = links.get(id);
+        const M = L ? T4(piv.get(L.parent), -1).multiply(localM(L, prog(t, L.stage))).multiply(T4(piv.get(id)))
+                    : mats.get(id).clone().multiply(T4(piv.get(id)));
+        M.decompose(pos, qt, sc); eu.setFromQuaternion(qt, 'ZYX');
+        const keys = models[index.get(id)].keys;
+        keys.push({ t: pos.toArray(), r: eulerKeep(keys.length ? keys[keys.length - 1].r : null, [deg(eu.x), deg(eu.y), deg(eu.z)]) });
+      }
+      for (const sl of slices) {
+        const L = sl.L, k = prog(t, L.stage), th = effAngle(L) * Math.PI / 180 * k * sl.f, grow = Math.max(0.001, Math.min(1, k * 3));
+        const u = L.axis, align = new THREE.Matrix4().makeBasis(u, new THREE.Vector3(-u.y, u.x, 0), new THREE.Vector3(0, 0, 1));
+        const M = T4(piv.get(sl.host), -1).multiply(new THREE.Matrix4().makeTranslation(L.a[0], L.a[1], thick / 2))
+          .multiply(align).multiply(new THREE.Matrix4().makeRotationX(th)).multiply(new THREE.Matrix4().makeScale(1, grow, grow));
+        M.decompose(pos, qt, sc); eu.setFromQuaternion(qt, 'ZYX');
+        const keys = models[sl.mi].keys;
+        keys.push({ t: pos.toArray(), r: eulerKeep(keys.length ? keys[keys.length - 1].r : null, [deg(eu.x), deg(eu.y), deg(eu.z)]), s: sc.toArray() });
+      }
+    }
+    apply(keep);
+    const c3 = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
+    const edge = colors.edge ? new THREE.Color(colors.edge).multiplyScalar(woodLook && woodLook.burn ? 0.62 : 0.92) : new THREE.Color(colors.in).multiplyScalar(0.72);
+    return { fps, frames: nF, take: 'Fold', models, materials: [{ name: 'Outside', color: c3(colors.out) }, { name: 'Inside', color: c3(colors.in) }, { name: 'Edge', color: [edge.r, edge.g, edge.b] }] };
+  }
+  // automatic order: folds that start together share a step
+  function defaultSteps() {
+    const starts = [...new Set([...defStages.values()].map(s => +s[0].toFixed(4)))].sort((x, y) => x - y);
+    const out = {}; for (const [k, s] of defStages) out[k] = starts.indexOf(+s[0].toFixed(4)) + 1;
+    return out;
+  }
+  function setOpen(o) { openness = hasLid ? o : 0; if (cur) apply(fold); }
+  return { setModel, setColors, setFold, resetView, snapshot, currentPNG, fbxScene, setOpen, defaultSteps, get open() { return openness; }, get hasLid() { return hasLid; }, get ok() { return !!renderer; } };
+})();
+
+// ================= fold controls =================
+let anim = null;
+function setFoldUI(t) {
+  $('foldRange').value = Math.round(t * 1000);
+  $('foldLbl').textContent = t >= 0.999 ? (viewer.open > 0.5 ? 'Open' : 'Closed') : t <= 0.001 ? 'Flat' : Math.round(t * 100) + '% folded';
+  viewer.setFold(t);
+}
+$('foldRange').addEventListener('input', () => { stopAnim(); setFoldUI($('foldRange').value / 1000); });
+function stopAnim() { if (anim) { cancelAnimationFrame(anim.raf); anim = null; $('playIcon').setAttribute('d', 'M2 1l9 5-9 5z'); } }
+function animateTo(target, dur = 3200) {
+  stopAnim();
+  const from = $('foldRange').value / 1000; if (Math.abs(target - from) < 1e-3) return;
+  const t0 = performance.now(), span = Math.abs(target - from);
+  $('playIcon').setAttribute('d', 'M2 1h3v10H2zM7 1h3v10H7z');
+  const step = now => {
+    const k = Math.min(1, (now - t0) / (dur * span));
+    const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    setFoldUI(from + (target - from) * e);
+    if (k < 1) anim.raf = requestAnimationFrame(step); else stopAnim();
+  };
+  anim = { raf: requestAnimationFrame(step) };
+}
+$('btnPlay').addEventListener('click', () => { if (anim) return stopAnim(); const t = $('foldRange').value / 1000; animateTo(t > 0.5 ? 0 : 1); });
+// open / close the top flaps or lid (the box stays folded)
+let openAnim = null;
+function animateOpen(target, dur = 1100) {
+  if (openAnim) cancelAnimationFrame(openAnim);
+  const from = viewer.open, t0 = performance.now();
+  if (Math.abs(target - from) < 1e-3) { setFoldUI($('foldRange').value / 1000); return; }
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    viewer.setOpen(from + (target - from) * e); setFoldUI($('foldRange').value / 1000);
+    openAnim = k < 1 ? requestAnimationFrame(step) : null;
+  };
+  openAnim = requestAnimationFrame(step);
+}
+$('btnFlat').addEventListener('click', () => animateTo(0, 1600));
+$('btnBuilt').addEventListener('click', () => { if ($('foldRange').value < 999) animateTo(1, 1600); animateOpen(0); });
+$('btnOpen').addEventListener('click', () => {
+  if (!viewer.hasLid) return toast('This box has no top flaps or lid to open');
+  if ($('foldRange').value < 999) animateTo(1, 1600);
+  animateOpen(1);
+});
+$('btnReset').addEventListener('click', () => viewer.resetView());
+
+// ================= library actions =================
+// thumbnail for the library list
+async function thumbFor(b) {
+  if (isImp(b) && !b.p3d) {
+    if (b.picture) return shrinkImage(b.picture, 0, 320, 240);
+    // draw the die line itself
+    const c = document.createElement('canvas'); c.width = 320; c.height = 240;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 320, 240);
+    const bb = die.bbox, s = Math.min(296 / (bb.w || 1), 216 / (bb.h || 1));
+    const X = x => 12 + (x - bb.minX) * s + (296 - bb.w * s) / 2, Y = y => 228 - (y - bb.minY) * s - (216 - bb.h * s) / 2;
+    const draw = (arr, col, dash) => { ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineWidth = 1.4; ctx.beginPath(); for (const q of arr) { ctx.moveTo(X(q[0][0]), Y(q[0][1])); ctx.lineTo(X(q[1][0]), Y(q[1][1])); } ctx.stroke(); };
+    for (const l of die.layers.slice().reverse()) draw(l.segs, inkColor(l.ink), inkDash(l.ink) ? [4, 3] : []);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+  const c = viewer.snapshot(320, 240); return c ? c.toDataURL('image/jpeg', 0.82) : null;
+}
+async function save() {
+  if (!cur.name.trim()) cur.name = 'Untitled box';
+  const now = Date.now();
+  cur.thumb = await thumbFor(cur); cur.updated = now;
+  const isNew = !cur.id;
+  if (isNew) { cur.id = uid(); cur.created = now; }
+  if (cur.origFrom) {   // duplicated import: copy its original file
+    const f = await DB.getFile(cur.origFrom); if (f) await DB.putFile(cur.id, f);
+    delete cur.origFrom;
+  }
+  const copy = JSON.parse(JSON.stringify(cur));
+  if (isNew) library.push(copy); else library[library.findIndex(b => b.id === cur.id)] = copy;
+  if (await persist(copy)) { dirty = false; renderEditor(); renderList(); toast('Saved “' + cur.name + '”'); }
+}
+$('btnSave').addEventListener('click', save);
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+$('btnNew').addEventListener('click', () => { if (!confirmDiscard()) return; openBox(newBox(cur && !isImp(cur) ? cur.style : 'rsc')); $('name').select(); setFoldUI(1); });
+$('btnDup').addEventListener('click', () => {
+  if (!confirmDiscard()) return;
+  const copy = JSON.parse(JSON.stringify(cur)); if (isImp(cur)) copy.origFrom = cur.id;
+  copy.id = null; copy.name = cur.name + ' (copy)';
+  openBox(copy); setDirty(true); toast('Copy created – click Save to keep it');
+});
+$('btnDel').addEventListener('click', async () => {
+  if (!cur.id || !confirm('Delete “' + cur.name + '” from the library? This cannot be undone.')) return;
+  const id = cur.id;
+  library = library.filter(b => b.id !== id); await removeBox(id);
+  dirty = false; openBox(library.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))[0] || newBox()); toast('Box deleted');
+});
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+// backup / restore (original imported files are included)
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const fileBase = () => (cur.name || 'box').replace(/[\\/:*?"<>|]+/g, '').trim().replace(/\s+/g, '_') || 'box';
+const blobToDataURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+$('btnExportLib').addEventListener('click', async () => {
+  const boxes = [];
+  for (const b of library) {
+    const c = JSON.parse(JSON.stringify(b));
+    if (isImp(b)) { const f = await DB.getFile(b.id); if (f && f.blob) c.original = { name: f.name, type: f.type, data: await blobToDataURL(f.blob) }; }
+    boxes.push(c);
+  }
+  const d = new Date().toISOString().slice(0, 10);
+  download(`box-library-${d}.json`, new Blob([JSON.stringify({ app: 'box-library', version: 3, exported: Date.now(), folders, boxes })], { type: 'application/json' }));
+  toast(`Backed up ${library.length} boxes`);
+});
+$('btnImportLib').addEventListener('click', () => $('fileImport').click());
+$('fileImport').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const boxes = Array.isArray(data) ? data : data.boxes;
+    if (!Array.isArray(boxes)) throw new Error('bad');
+    if (Array.isArray(data.folders)) { for (const f of data.folders) if (f && f.id && !folders.some(x => x.id === f.id)) folders.push({ id: f.id, name: String(f.name || 'Folder'), parent: f.parent || null }); saveFolders(); }
+    let added = 0, updated = 0;
+    for (const b of boxes) {
+      if (!b || !(STYLES[b.style] || (b.style === 'import' && b.imp)) || !b.params) continue;
+      const orig = b.original; delete b.original; normalizeBox(b);
+      if (!b.id) b.id = uid();
+      const i = library.findIndex(x => x.id === b.id);
+      if (i >= 0) { if ((b.updated || 0) < (library[i].updated || 0)) continue; library[i] = b; updated++; }
+      else { library.push(b); added++; }
+      await persist(b);
+      if (orig && orig.data) { const blob = await (await fetch(orig.data)).blob(); await DB.putFile(b.id, { name: orig.name, type: orig.type, blob }); }
+    }
+    renderList(); toast(`Restored: ${added} new, ${updated} updated`);
+  } catch (err) { toast('That file is not a Box Library backup.'); }
+});
+
+// ================= import die line (PDF / DXF) =================
+let imp = null;   // import dialog state
+$('btnImportDie').addEventListener('click', () => { if (confirmDiscard()) $('fileDie').click(); });
+$('fileDie').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  try {
+    toast('Reading ' + f.name + '…');
+    const base = { file: f, fileName: f.name, name: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), scale: 100, picture: null, p3d: '' };
+    if (ext === 'dxf') {
+      const r = parseDXF(await f.text());
+      resolveGroups(r.groups);
+      imp = Object.assign(base, { source: 'dxf', groups: r.groups, unit: r.unitToMm || 1, unitAuto: !!r.unitToMm });
+    } else if (ext === 'pdf') {
+      const doc = await openPDF(await f.arrayBuffer());
+      const r = await parsePDFPage(doc, 1);
+      resolveGroups(r.groups);
+      imp = Object.assign(base, { source: 'pdf', doc, page: 1, numPages: r.numPages, groups: r.groups, unit: 1 });
+    } else { toast('Please choose a .pdf or .dxf file'); return; }
+    if (!imp.groups.length) { toast('No lines found in this file. If it is a scanned/image PDF it has no vector lines to read.'); imp = null; return; }
+    openImportDialog();
+  } catch (err) { console.error(err); toast('Could not read this file: ' + (err && err.message || err)); }
+});
+function impBoxSize(d) {
+  try {
+    const g = buildPanels(d.layers.map(l => ({ kind: inkKind(l.ink), segs: l.segs })).filter(l => l.kind !== 'none'));
+    if (!g || !g.hinges.length) return '';
+    const an = analyzeFold(g, foldModel(g, { flip: true, angles: {} })); if (!an) return '';
+    const lab = axisLabels(an.ext, an.defaultQ), T = parseFloat($('impT').value) || 0, ins = insideSizes(an, T, isVGroove(d)), v = k => fmt(ins[lab[k]]);
+    return ` · Box (inside): <b>${v('L')} × ${v('W')} × ${v('H')} mm</b>`;
+  } catch (e) { return ''; }
+}
+function impScale() { return imp.unit * imp.scale / 100; }
+function impDie() { const k = impScale(); return segsToDie(imp.groups.map(g => ({ role: g.role, segs: g.segs.map(v => v * k) }))); }
+function openImportDialog() {
+  $('impFile').textContent = imp.fileName + (imp.source === 'pdf' && imp.numPages > 1 ? ` (page ${imp.page} of ${imp.numPages})` : '');
+  $('impName').value = imp.name;
+  $('impUnitsRow').style.display = imp.source === 'dxf' ? '' : 'none';
+  $('impUnits').value = String(imp.unit);
+  $('impUnitHint').textContent = imp.source === 'dxf' ? (imp.unitAuto ? 'Detected from the file' : 'Not stated in the file – check the size below') : '';
+  $('impPageRow').style.display = imp.source === 'pdf' && imp.numPages > 1 ? '' : 'none';
+  $('impPage').innerHTML = Array.from({ length: imp.numPages || 1 }, (_, i) => `<option value="${i + 1}">Page ${i + 1}</option>`).join('');
+  $('impPage').value = String(imp.page || 1);
+  $('impScale').value = imp.scale;
+  $('impT').value = '';
+  $('impNotes').value = '';
+  $('imp3d').innerHTML = p3dOptions('auto');
+  $('impPic').textContent = 'Add picture';
+  $('modal').classList.add('open');
+  renderImport();
+}
+function renderImport() {
+  $('impGroups').innerHTML = groupRows(imp.groups, 'igrp');
+  const d = impDie();
+  const k = impScale();
+  const ign = imp.groups.filter(g => g.role === 'ignore').map(g => g.segs.map(v => v * k));
+  const extra = ign.length ? `<path d="${ign.map(s => { let o = ''; for (let i = 0; i + 3 < s.length; i += 4) o += `M${+s[i].toFixed(2)} ${+(-s[i + 1]).toFixed(2)}L${+s[i + 2].toFixed(2)} ${+(-s[i + 3]).toFixed(2)}`; return o; }).join('')}" stroke="#c9c2b8" stroke-width="SW" fill="none"/>` : '';
+  dieSVG($('impSvg'), d, null, extra);
+  $('impSize').innerHTML = d.layers.length
+    ? `Die line size: <b>${fmt(d.bbox.w)} × ${fmt(d.bbox.h)} mm</b>${impBoxSize(d)}<div class="legend" style="position:static;margin-top:4px">${legendHTML(d)}</div>`
+    : '<span style="color:var(--cut)">Nothing selected – assign at least one line type to a die line ink.</span>';
+}
+$('impGroups').addEventListener('change', e => { const i = e.target.dataset.igrp; if (i !== undefined) { imp.groups[+i].role = e.target.value; renderImport(); } });
+$('impUnits').addEventListener('change', () => { imp.unit = parseFloat($('impUnits').value); renderImport(); });
+$('impT').addEventListener('input', () => renderImport());
+$('impScale').addEventListener('input', () => { const v = parseFloat($('impScale').value); if (v > 0) { imp.scale = v; renderImport(); } });
+$('impPage').addEventListener('change', async () => {
+  imp.page = +$('impPage').value; const r = await parsePDFPage(imp.doc, imp.page); resolveGroups(r.groups); imp.groups = r.groups;
+  $('impFile').textContent = `${imp.fileName} (page ${imp.page} of ${imp.numPages})`; renderImport();
+});
+$('impPic').addEventListener('click', () => pickPicture(url => { imp.picture = url; $('impPic').textContent = url ? 'Picture added ✓' : 'Add picture'; }));
+$('impCancel').addEventListener('click', closeImport);
+$('modal').addEventListener('mousedown', e => { if (e.target === $('modal')) closeImport(); });
+function closeImport() { $('modal').classList.remove('open'); if (imp && imp.doc) imp.doc.destroy(); imp = null; }
+$('impSave').addEventListener('click', async () => {
+  const d = impDie();
+  if (!d.layers.length) return toast('Assign at least one line type to a die line ink.');
+  const k = impScale(), ox = d.bbox.minX, oy = d.bbox.minY;
+  const r2 = v => Math.round(v * 100) / 100;
+  // store in mm, moved so the die line starts at 0,0
+  const groups = imp.groups.map(g => ({ key: g.key, label: g.label, swatch: g.swatch, role: g.role, inkName: g.inkName || null, segs: g.segs.map((v, i) => r2(v * k - (i % 2 ? oy : ox))) }));
+  const num = id => { const v = parseFloat($(id).value); return isFinite(v) && v > 0 ? v : null; };
+  const now = Date.now();
+  const box = {
+    id: uid(), folder: curFolderId(), name: $('impName').value.trim() || imp.name, style: 'import',
+    params: { L: null, W: null, H: null, T: num('impT') },
+    imp: { source: imp.source, fileName: imp.fileName, groups },
+    p3d: $('imp3d').value || null, picture: imp.picture,
+    colors: { out: COLOR_PRESETS[0].out, in: COLOR_PRESETS[0].in }, notes: $('impNotes').value, created: now, updated: now, thumb: null,
+  };
+  await DB.putFile(box.id, { name: imp.fileName, type: imp.file.type, blob: imp.file });
+  closeImport();
+  cur = box; dirty = false; renderEditor(); rebuild(true);
+  box.thumb = await thumbFor(box); cur.thumb = box.thumb;
+  library.push(JSON.parse(JSON.stringify(box)));
+  if (await persist(box)) { renderList(); toast('Imported “' + box.name + '” into the library'); }
+});
+
+// ================= ink library =================
+function renderInks() {
+  const pct = c => c.map(v => Math.round(v * 100)).join('/');
+  $('inkRows').innerHTML = INKSET.inks.map((i, k) => `<tr class="${i.use}">
+    <td><span class="swc" style="display:inline-block;background:${inkColor(i.name)}"></span></td>
+    <td><b>${esc(i.name)}</b><small>CMYK ${pct(i.cmyk)}</small></td>
+    <td><input type="text" data-ik="${k}" data-f="label" value="${esc(i.label || '')}" placeholder="What this ink does"></td>
+    <td><select data-ik="${k}" data-f="use"><option value="die" ${i.use === 'die' ? 'selected' : ''}>Die line</option><option value="print" ${i.use === 'print' ? 'selected' : ''}>Print – ignore</option></select></td>
+    <td><select data-ik="${k}" data-f="fold">${[['cut', 'Panel edge'], ['fold', 'Fold line'], ['vcut', 'V-groove fold'], ['none', 'Ignore']].map(([v, l]) => `<option value="${v}" ${inkKind(i.name) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+    <td><label><input type="checkbox" data-ik="${k}" data-f="dash" ${i.dash ? 'checked' : ''}> dashed</label></td></tr>`).join('');
+  const opts = sel => dieInks().map(i => `<option ${i.name === sel ? 'selected' : ''}>${esc(i.name)}</option>`).join('');
+  $('inkCut').innerHTML = opts(INKSET.cutInk); $('inkCrease').innerHTML = opts(INKSET.creaseInk);
+}
+function inksChanged() { saveInks(); renderInks(); if (cur) { renderEditor(); rebuild(false); } }
+$('btnInks').addEventListener('click', () => { renderInks(); $('inkModal').classList.add('open'); });
+$('inkClose').addEventListener('click', () => $('inkModal').classList.remove('open'));
+$('inkDone').addEventListener('click', () => $('inkModal').classList.remove('open'));
+$('inkModal').addEventListener('mousedown', e => { if (e.target === $('inkModal')) $('inkModal').classList.remove('open'); });
+$('inkRows').addEventListener('change', e => {
+  const k = e.target.dataset.ik; if (k === undefined) return;
+  const ink = INKSET.inks[+k], f = e.target.dataset.f;
+  ink[f] = f === 'dash' ? e.target.checked : e.target.value;
+  if (f === 'fold') ink.foldSet = true;
+  if (!dieInks().some(i => i.name === INKSET.cutInk) && dieInks()[0]) INKSET.cutInk = dieInks()[0].name;
+  if (!dieInks().some(i => i.name === INKSET.creaseInk) && dieInks()[0]) INKSET.creaseInk = dieInks()[0].name;
+  inksChanged();
+});
+$('inkCut').addEventListener('change', () => { INKSET.cutInk = $('inkCut').value; inksChanged(); });
+$('inkCrease').addEventListener('change', () => { INKSET.creaseInk = $('inkCrease').value; inksChanged(); });
+$('inkReset').addEventListener('click', () => { if (!confirm('Reset the ink library to the default inks?')) return; localStorage.removeItem(INK_KEY); loadInks(); inksChanged(); });
+$('inkLoad').addEventListener('click', () => $('fileAse').click());
+$('fileAse').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const sw = parseASE(await f.arrayBuffer());
+    let added = 0, updated = 0;
+    for (const c of sw) {
+      const ex = inkByName(c.name);
+      if (ex) { ex.cmyk = c.cmyk; updated++; }
+      else { INKSET.inks.push({ name: c.name, cmyk: c.cmyk, use: c.spot && DIE_WORDS.test(c.name) ? 'die' : 'print', label: '' }); added++; }
+    }
+    inksChanged(); toast(`Swatches loaded: ${added} new, ${updated} updated`);
+  } catch (err) { toast('Could not read that swatch file: ' + err.message); }
+});
+
+// ================= exports =================
+function exportPNG() {
+  const url = viewer.currentPNG(); if (!url) return toast('3D preview is unavailable');
+  fetch(url).then(r => r.blob()).then(b => download(fileBase() + '_3D.png', b));
+}
+$('btnPng').addEventListener('click', exportPNG);
+$('btnFbx').addEventListener('click', () => {
+  const sc = viewer.fbxScene(cur.colors);
+  if (!sc) return toast('3D preview is unavailable');
+  download(fileBase() + '_fold.fbx', new Blob([FBXW.build(sc)], { type: 'application/octet-stream' }));
+  toast(`FBX exported – ${sc.models.filter(m => m.name.startsWith('Panel_')).length} panels, ${sc.frames} frames at ${sc.fps} fps, sizes in mm`);
+});
+
+function exportSVG() {
+  // only the die lines: one layer (top-level group) per ink, true size in mm
+  const b = die.bbox, m = 5, W = b.w + 2 * m, H = b.h + 2 * m;
+  const n = v => +v.toFixed(3);
+  const L = s => `<line x1="${n(s[0][0] - b.minX + m)}" y1="${n(b.maxY - s[0][1] + m)}" x2="${n(s[1][0] - b.minX + m)}" y2="${n(b.maxY - s[1][1] + m)}"/>`;
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(W)}mm" height="${n(H)}mm" viewBox="0 0 ${n(W)} ${n(H)}">
+${die.layers.map(l => `<g id="${esc(l.ink.replace(/\s+/g, '_'))}" inkscape:groupmode="layer" inkscape:label="${esc(l.ink)}" stroke="${inkColor(l.ink)}" stroke-width="0.25" fill="none">${l.segs.map(L).join('')}</g>`).join('\n')}
+</svg>`;
+  download(fileBase() + '_dieline.svg', new Blob([svg], { type: 'image/svg+xml' }));
+}
+$('btnSvg').addEventListener('click', exportSVG);
+
+// nearest AutoCAD colour index for an ink
+function inkACI(name) {
+  const h = inkColor(name), r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16);
+  const pal = { 1: [255, 0, 0], 2: [255, 255, 0], 3: [0, 255, 0], 4: [0, 255, 255], 5: [0, 0, 255], 6: [255, 0, 255], 7: [0, 0, 0], 8: [128, 128, 128], 30: [255, 127, 0], 150: [0, 127, 255] };
+  const mx = Math.max(r, g, b) || 1, nr = [r, g, b].map(v => v / mx * 255);
+  let best = 7, bd = Infinity;
+  for (const [k, c] of Object.entries(pal)) { const d = (c[0] - nr[0]) ** 2 + (c[1] - nr[1]) ** 2 + (c[2] - nr[2]) ** 2 + (mx < 90 ? (k === '7' ? -1e5 : 0) : 0); if (d < bd) { bd = d; best = +k; } }
+  return best;
+}
+function exportDXF() {
+  const o = [];
+  const w = (...a) => { for (const x of a) o.push(String(x)); };
+  const lname = n => n.replace(/[<>\/\\":;?*|=,]/g, '_');
+  w(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$INSUNITS', 70, 4, 9, '$MEASUREMENT', 70, 1, 0, 'ENDSEC');
+  w(0, 'SECTION', 2, 'TABLES');
+  w(0, 'TABLE', 2, 'LTYPE', 70, 1, 0, 'LTYPE', 2, 'CONTINUOUS', 70, 0, 3, 'Solid line', 72, 65, 73, 0, 40, 0.0, 0, 'ENDTAB');
+  w(0, 'TABLE', 2, 'LAYER', 70, die.layers.length);
+  for (const l of die.layers) w(0, 'LAYER', 2, lname(l.ink), 70, 0, 62, inkACI(l.ink), 6, 'CONTINUOUS');
+  w(0, 'ENDTAB', 0, 'ENDSEC');
+  w(0, 'SECTION', 2, 'ENTITIES');
+  const n = v => (+v.toFixed(4)).toString();
+  const ox = -die.bbox.minX, oy = -die.bbox.minY;
+  for (const l of die.layers)
+    for (const s of l.segs) w(0, 'LINE', 8, lname(l.ink), 10, n(s[0][0] + ox), 20, n(s[0][1] + oy), 30, 0, 11, n(s[1][0] + ox), 21, n(s[1][1] + oy), 31, 0);
+  w(0, 'ENDSEC', 0, 'EOF');
+  download(fileBase() + '_dieline.dxf', new Blob([o.join('\r\n') + '\r\n'], { type: 'application/dxf' }));
+  toast('DXF exported in mm – one layer per ink: ' + die.layers.map(l => l.ink).join(', '));
+}
+$('btnDxf').addEventListener('click', exportDXF);
+
+// --- minimal vector PDF writer (true 1:1 scale, mm, one spot colour per ink) ---
+function pdfText(s) {
+  const map = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '™': 0x99 };
+  let o = '';
+  for (const ch of String(s)) {
+    let c = map[ch] !== undefined ? map[ch] : ch.codePointAt(0);
+    if (c > 255) c = 63;
+    const C = String.fromCharCode(c);
+    o += C === '(' || C === ')' || C === '\\' ? '\\' + C : C;
+  }
+  return '(' + o + ')';
+}
+function pdfName(s) {   // PDF name object with #xx escapes (e.g. "Area Segura" → /Area#20Segura)
+  let o = '/';
+  for (const b of new TextEncoder().encode(s)) o += (b < 0x21 || b > 0x7e || '#()<>[]{}/%'.includes(String.fromCharCode(b))) ? '#' + b.toString(16).padStart(2, '0').toUpperCase() : String.fromCharCode(b);
+  return o;
+}
+function exportPDF() {
+  // only the die lines: page = die line + 5 mm, one PDF layer per ink, each ink a spot colour with its exact name
+  const b = die.bbox, m = 5;
+  const pageW = b.w + 2 * m, pageH = b.h + 2 * m;
+  const k = 72 / 25.4, n = v => (+v.toFixed(3)).toString();
+  const ox = m - b.minX, oy = m - b.minY;
+  const seg = s => `${n(s[0][0] + ox)} ${n(s[0][1] + oy)} m ${n(s[1][0] + ox)} ${n(s[1][1] + oy)} l`;
+  const ops = [`${n(k)} 0 0 ${n(k)} 0 0 cm`, '1 J 1 j /GS0 gs'];
+  die.layers.forEach((l, i) => ops.push(`/OC /oc${i} BDC`, `/CS${i} CS 1 SCN 0.25 w [] 0 d`, l.segs.map(seg).join('\n'), 'S', 'EMC'));
+  const content = ops.join('\n');
+  // object numbers: 1 catalog, 2 pages, 3 page, 4 content, 5 info, then per ink: colour space, layer
+  const N = die.layers.length, csNo = i => 6 + i, ocNo = i => 6 + N + i;
+  const ocRefs = die.layers.map((l, i) => `${ocNo(i)} 0 R`).join(' ');
+  const objs = [
+    `<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [${ocRefs}] /D << /Order [${ocRefs}] /ON [${ocRefs}] >> >> >>`,
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(pageW * k)} ${n(pageH * k)}] /Contents 4 0 R /Resources << /ColorSpace << ${die.layers.map((l, i) => `/CS${i} ${csNo(i)} 0 R`).join(' ')} >> /Properties << ${die.layers.map((l, i) => `/oc${i} ${ocNo(i)} 0 R`).join(' ')} >> /ExtGState << /GS0 << /Type /ExtGState /OP true /op true /OPM 1 >> >> >> >>`,
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    `<< /Title ${pdfText((cur.name || 'Box') + ' – die line')} /Producer (Box Library) >>`,
+  ];
+  for (const l of die.layers) {
+    const ink = inkByName(l.ink), c = ink ? ink.cmyk : [0, 1, 1, 0];
+    const nm = pdfName(l.ink).split('').map(ch => ch.charCodeAt(0) > 255 ? '?' : ch).join('');
+    objs.push(`[/Separation ${nm} /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [${c.map(v => +v.toFixed(4)).join(' ')}] /N 1 >>]`);
+  }
+  for (const l of die.layers) objs.push(`<< /Type /OCG /Name ${pdfText(l.ink)} >>`);
+  let pdf = '%PDF-1.5\n%\xE2\xE3\xCF\xD3\n';
+  const offs = [];
+  objs.forEach((o, i) => { offs.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const bytes = new Uint8Array(pdf.length);
+  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 255;
+  download(fileBase() + '_dieline.pdf', new Blob([bytes], { type: 'application/pdf' }));
+  toast('PDF exported at 1:1 – layers: ' + die.layers.map(l => l.ink).join(', '));
+}
+$('btnPdf').addEventListener('click', exportPDF);
+
+// ================= misc =================
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); }
+
+// ================= Home page: categories =================
+const CATS = { cardboard: 'Cardboard boxes & exhibitors', wood: 'Wooden furniture & exhibitors', displays: 'Displays & photocalls', pedestals: 'Pedestals', print3d: '3D prints' };
+function showHome() {
+  $('home').classList.remove('hidden');
+  $('catCount').textContent = library.length ? `${library.length} design${library.length === 1 ? '' : 's'} in the library` : '';
+  if (location.hash) history.replaceState(null, '', location.pathname);
+}
+function openCategory(cat) {
+  if (cat !== 'cardboard') { toast(`${CATS[cat]} – coming soon.`); return; }
+  $('home').classList.add('hidden');
+  history.replaceState(null, '', '#' + cat);
+  window.dispatchEvent(new Event('resize'));
+}
+document.querySelectorAll('.cat').forEach(b => b.addEventListener('click', () => openCategory(b.dataset.cat)));
+$('btnHome').addEventListener('click', showHome);
+
+// ================= start =================
+(async function start() {
+  await loadLibrary();
+  // thumbnails for boxes that don't have one yet (e.g. the examples)
+  for (const b of library) {
+    if (b.thumb || isImp(b) || !viewer.ok) continue;
+    cur = JSON.parse(JSON.stringify(b)); cur.params = Object.assign(defaultParams(cur.style), cur.params);
+    rebuild(true); b.thumb = await thumbFor(b); await persist(b);
+  }
+  const first = library.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
+  openBox(first || newBox());
+  setFoldUI(1);
+  if (location.hash === '#cardboard') openCategory('cardboard'); else showHome();
+  // when served from the web (GitHub Pages), keep a copy so the app also opens offline
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  window.appReady = true;
+})();
+</script>
+</body>
+</html>
