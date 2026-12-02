@@ -133,7 +133,7 @@
   .unit.nounit::after { content: ''; }
   select:disabled { color: var(--muted); background: #f6f2ec !important; }
   .inkstd { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; color: #4d4237; }
-  .inkstd select { margin-left: 6px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+  .inktab input.inkname { font-weight: 700; width: 100%; min-width: 120px; }
   .inktab { width: 100%; border-collapse: collapse; }
   .inktab th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); font-weight: 600; padding: 6px; border-bottom: 1px solid var(--line); }
   .inktab td { padding: 6px; border-bottom: 1px solid #f0ebe3; vertical-align: middle; }
@@ -368,10 +368,7 @@
   <div class="dlg" style="width:min(900px,100%)">
     <div class="dlg-h"><div><b>Ink library</b><span>Spot ink names identify each tool when the die line is cut</span></div><button class="x" id="inkClose" title="Close">×</button></div>
     <div class="dlg-form" style="padding:16px 18px">
-      <div class="inkstd">
-        <label>Built-in designs cut with <select id="inkCut"></select></label>
-        <label>and crease with <select id="inkCrease"></select></label>
-      </div>
+      <div class="inkstd">Click an ink name to rename it. Boxes that use the ink keep it under the new name.</div>
       <table class="inktab"><thead><tr><th></th><th>Ink name</th><th>Meaning</th><th>Use</th><th>In 3D</th><th>Preview</th></tr></thead><tbody id="inkRows"></tbody></table>
     </div>
     <div class="dlg-f"><div class="row" style="flex:none"><button class="btn" id="inkLoad">Load swatch file (.ase)…</button><button class="btn" id="inkReset">Reset to default</button></div><button class="btn primary" id="inkDone">Done</button></div>
@@ -64038,6 +64035,14 @@ function saveInks() { try { localStorage.setItem(INK_KEY, JSON.stringify(INKSET)
 loadInks();
 const inkByName = n => n == null ? null : INKSET.inks.find(i => i.name.toLowerCase() === String(n).toLowerCase()) || null;
 const dieInks = () => INKSET.inks.filter(i => i.use === 'die');
+// inks the built-in designs use: the first die ink that cuts / folds (a design without folds simply has no crease layer)
+function builtinInk(kind, stored) {
+  const ok = i => i && i.use === 'die' && inkKind(i.name) === kind;
+  if (ok(inkByName(stored))) return inkByName(stored).name;
+  const f = INKSET.inks.find(ok); return f ? f.name : stored;
+}
+const cutInkName = () => builtinInk('cut', INKSET.cutInk);
+const creaseInkName = () => builtinInk('fold', INKSET.creaseInk);
 function inkColor(name) {
   const i = inkByName(name);
   if (!i) return '#7a7a7a';
@@ -64053,8 +64058,8 @@ const inkTitle = name => { const i = inkByName(name); return i ? `${i.name}${i.l
 function resolveRole(g) {
   const ink = inkByName(g.inkName);
   if (ink) return ink.use === 'die' ? ink.name : 'ignore';
-  if (g.role === 'cut') return INKSET.cutInk;
-  if (g.role === 'crease') return INKSET.creaseInk;
+  if (g.role === 'cut') return cutInkName();
+  if (g.role === 'crease') return creaseInkName();
   if (inkByName(g.role)) return g.role;
   return 'ignore';
 }
@@ -65337,7 +65342,7 @@ function segsToDie(groups) {
   }
   return finishDie([...map].map(([ink, segs]) => ({ ink, segs })), null);
 }
-const builtinDie = d => finishDie([{ ink: INKSET.cutInk, segs: d.cuts }, { ink: INKSET.creaseInk, segs: d.creases }], d.area);
+const builtinDie = d => finishDie([{ ink: cutInkName(), segs: d.cuts }, { ink: creaseInkName(), segs: d.creases }], d.area);
 function setViewMode(mode) {   // '3d' | 'pic' | 'none'
   const v = $('view3d'); v.dataset.mode = mode;
   $('picView').innerHTML = mode === 'pic' ? `<img src="${cur.picture}" alt="">` : mode === 'none' ? '<div>No 3D preview for this imported die line.<br>Choose “Approximate as …” or add a picture on the left.</div>' : '';
@@ -66717,13 +66722,11 @@ function renderInks() {
   const pct = c => c.map(v => Math.round(v * 100)).join('/');
   $('inkRows').innerHTML = INKSET.inks.map((i, k) => `<tr class="${i.use}">
     <td><span class="swc" style="display:inline-block;background:${inkColor(i.name)}"></span></td>
-    <td><b>${esc(i.name)}</b><small>CMYK ${pct(i.cmyk)}</small></td>
+    <td><input type="text" class="inkname" data-ik="${k}" data-f="name" value="${esc(i.name)}" title="Click to rename"><small>CMYK ${pct(i.cmyk)}</small></td>
     <td><input type="text" data-ik="${k}" data-f="label" value="${esc(i.label || '')}" placeholder="What this ink does"></td>
     <td><select data-ik="${k}" data-f="use"><option value="die" ${i.use === 'die' ? 'selected' : ''}>Die line</option><option value="print" ${i.use === 'print' ? 'selected' : ''}>Print – ignore</option></select></td>
     <td><select data-ik="${k}" data-f="fold">${[['cut', 'Panel edge'], ['fold', 'Fold line'], ['vcut', 'V-groove fold'], ['none', 'Ignore']].map(([v, l]) => `<option value="${v}" ${inkKind(i.name) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
     <td><label><input type="checkbox" data-ik="${k}" data-f="dash" ${i.dash ? 'checked' : ''}> dashed</label></td></tr>`).join('');
-  const opts = sel => dieInks().map(i => `<option ${i.name === sel ? 'selected' : ''}>${esc(i.name)}</option>`).join('');
-  $('inkCut').innerHTML = opts(INKSET.cutInk); $('inkCrease').innerHTML = opts(INKSET.creaseInk);
 }
 function inksChanged() { saveInks(); renderInks(); if (cur) { renderEditor(); rebuild(false); } }
 $('btnInks').addEventListener('click', () => { renderInks(); $('inkModal').classList.add('open'); });
@@ -66733,15 +66736,35 @@ $('inkModal').addEventListener('mousedown', e => { if (e.target === $('inkModal'
 $('inkRows').addEventListener('change', e => {
   const k = e.target.dataset.ik; if (k === undefined) return;
   const ink = INKSET.inks[+k], f = e.target.dataset.f;
+  if (f === 'name') return renameInk(ink, e.target);
   ink[f] = f === 'dash' ? e.target.checked : e.target.value;
   if (f === 'fold') ink.foldSet = true;
-  if (!dieInks().some(i => i.name === INKSET.cutInk) && dieInks()[0]) INKSET.cutInk = dieInks()[0].name;
-  if (!dieInks().some(i => i.name === INKSET.creaseInk) && dieInks()[0]) INKSET.creaseInk = dieInks()[0].name;
   inksChanged();
 });
-$('inkCut').addEventListener('change', () => { INKSET.cutInk = $('inkCut').value; inksChanged(); });
-$('inkCrease').addEventListener('change', () => { INKSET.creaseInk = $('inkCrease').value; inksChanged(); });
-$('inkReset').addEventListener('click', () => { if (!confirm('Reset the ink library to the default inks?')) return; localStorage.removeItem(INK_KEY); loadInks(); inksChanged(); });
+$('inkRows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.f === 'name') e.target.blur(); if (e.key === 'Escape' && e.target.dataset.f === 'name') { e.target.value = INKSET.inks[+e.target.dataset.ik].name; e.target.blur(); } });
+// rename an ink everywhere it is used: built-in designs, imported die lines (library and open box)
+async function renameInk(ink, input) {
+  const old = ink.name, name = input.value.trim().replace(/\s+/g, ' ');
+  if (!name || name === old) { input.value = old; return; }
+  if (INKSET.inks.some(i => i !== ink && i.name.toLowerCase() === name.toLowerCase())) { toast(`There is already an ink called “${name}”.`); input.value = old; return; }
+  // keep what the ink means – it was partly guessed from the old name
+  ink.fold = inkKind(old); ink.foldSet = true;
+  const same = n => typeof n === 'string' && n.toLowerCase() === old.toLowerCase();
+  if (same(INKSET.cutInk)) INKSET.cutInk = name;
+  if (same(INKSET.creaseInk)) INKSET.creaseInk = name;
+  ink.name = name;
+  let n = 0;
+  for (const b of library) {
+    if (!b.imp) continue;
+    let hit = false;
+    for (const g of b.imp.groups) if (same(g.role)) { g.role = name; hit = true; }
+    if (hit) { n++; await persist(b); }
+  }
+  if (cur && cur.imp) for (const g of cur.imp.groups) if (same(g.role)) g.role = name;
+  inksChanged();
+  toast(`Renamed “${old}” to “${name}”` + (n ? ` – updated in ${n} imported box${n > 1 ? 'es' : ''}` : ''));
+}
+$('inkReset').addEventListener('click', () => { if (!confirm('Reset the ink library to the default inks?\n\nInks you renamed get their original names back; boxes that use a renamed ink will show it as unknown until you rename it again.')) return; localStorage.removeItem(INK_KEY); loadInks(); inksChanged(); });
 $('inkLoad').addEventListener('click', () => $('fileAse').click());
 $('fileAse').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;

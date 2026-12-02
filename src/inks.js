@@ -30,6 +30,14 @@ function saveInks() { try { localStorage.setItem(INK_KEY, JSON.stringify(INKSET)
 loadInks();
 const inkByName = n => n == null ? null : INKSET.inks.find(i => i.name.toLowerCase() === String(n).toLowerCase()) || null;
 const dieInks = () => INKSET.inks.filter(i => i.use === 'die');
+// inks the built-in designs use: the first die ink that cuts / folds (a design without folds simply has no crease layer)
+function builtinInk(kind, stored) {
+  const ok = i => i && i.use === 'die' && inkKind(i.name) === kind;
+  if (ok(inkByName(stored))) return inkByName(stored).name;
+  const f = INKSET.inks.find(ok); return f ? f.name : stored;
+}
+const cutInkName = () => builtinInk('cut', INKSET.cutInk);
+const creaseInkName = () => builtinInk('fold', INKSET.creaseInk);
 function inkColor(name) {
   const i = inkByName(name);
   if (!i) return '#7a7a7a';
@@ -45,8 +53,8 @@ const inkTitle = name => { const i = inkByName(name); return i ? `${i.name}${i.l
 function resolveRole(g) {
   const ink = inkByName(g.inkName);
   if (ink) return ink.use === 'die' ? ink.name : 'ignore';
-  if (g.role === 'cut') return INKSET.cutInk;
-  if (g.role === 'crease') return INKSET.creaseInk;
+  if (g.role === 'cut') return cutInkName();
+  if (g.role === 'crease') return creaseInkName();
   if (inkByName(g.role)) return g.role;
   return 'ignore';
 }
